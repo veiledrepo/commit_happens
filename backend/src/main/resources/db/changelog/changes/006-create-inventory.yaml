@@ -1,0 +1,57 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-inventory
+      author: shipment-team
+      comment: >
+        Stock levels for the Inventory page. Product name, sku and unit stay in
+        products. Inbound stock is NOT a separate table: it is a row in shipments
+        with shipment_type INBOUND, the product, a quantity, a status other than
+        DELIVERED, and expected_delivery_at as the arrival date.
+      changes:
+        - createTable:
+            tableName: inventory
+            columns:
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_inventory
+                    nullable: false
+                    foreignKeyName: fk_inventory_product
+                    references: products(id)
+              - column:
+                  name: on_hand
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  remarks: units physically in stock right now
+                  constraints:
+                    nullable: false
+              - column:
+                  name: daily_use
+                  type: DOUBLE
+                  defaultValueNumeric: 0
+                  remarks: average units used or shipped out per day
+                  constraints:
+                    nullable: false
+              - column:
+                  name: lead_time_days
+                  type: INTEGER
+                  defaultValueNumeric: 5
+                  remarks: days a normal supplier order takes to arrive
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_product
+            columns:
+              - column:
+                  name: product_id
+              - column:
+                  name: shipment_type

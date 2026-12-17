@@ -10,3 +10,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-create-shipment-tracking.yaml
   - include:
       file: db/changelog/changes/005-seed-sample-data.yaml
+  - include:
+      file: db/changelog/changes/006-create-inventory.yaml
