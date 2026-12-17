@@ -37,7 +37,13 @@ class ShipmentServiceTest {
         when(catalog.requireLocation(3L)).thenReturn(source);
         when(catalog.requireLocation(4L)).thenReturn(dest);
         when(catalog.requireProduct(2L)).thenReturn(product);
-        when(tracking.findByShipmentIdOrderByRecordedAtAscIdAsc(1L)).thenReturn(List.of());
+        List<ShipmentTracking> events=new ArrayList<>();
+        when(tracking.findByShipmentIdOrderByRecordedAtAscIdAsc(1L)).thenAnswer(invocation -> List.copyOf(events));
+        when(tracking.saveAndFlush(any(ShipmentTracking.class))).thenAnswer(invocation -> {
+            ShipmentTracking event=invocation.getArgument(0);
+            events.add(event);
+            return event;
+        });
     }
 
     @Test void receiveInboundOnlyOnce() {
@@ -45,6 +51,49 @@ class ShipmentServiceTest {
         assertEquals(ShipmentStatus.DELIVERED,service.status(1L,ShipmentStatus.DELIVERED).status());
         verify(stock,times(1)).adjust(2L,25);
         verify(tracking,times(1)).saveAndFlush(any(ShipmentTracking.class));
+    }
+
+    @Test void deliverySnapsToDestinationAndRecordsTerminalHistory() {
+        inbound.setShipmentType(ShipmentType.OUTBOUND);
+        var result=service.status(1L,ShipmentStatus.DELIVERED);
+        assertEquals(13.0,result.lat(),0.00001);
+        assertEquals(78.0,result.lng(),0.00001);
+        assertEquals(List.of(List.of(13.0,78.0)),result.path());
+        var event=org.mockito.ArgumentCaptor.forClass(ShipmentTracking.class);
+        verify(tracking).saveAndFlush(event.capture());
+        assertEquals(ShipmentStatus.DELIVERED,event.getValue().getStatus());
+        assertEquals(13.0,event.getValue().getLatitude(),0.00001);
+        assertEquals(78.0,event.getValue().getLongitude(),0.00001);
+        verifyNoInteractions(stock);
+        assertThrows(ApiException.class,()->service.updateLocation(1L,new LocationUpdate(12.4,77.4)));
+    }
+
+    @Test void demoArrivalRecordsOneFinalEventAndStops() {
+        service=new ShipmentService(shipments,tracking,mock(LocationRepository.class),mock(ProductRepository.class),
+            catalog,stock,true,"Warehouse","Supplier","PAP-A4-001",1);
+        inbound.setTrackingNumber("DEMO-TEST");
+        inbound.setCurrentLatitude(12.95); inbound.setCurrentLongitude(77.95);
+        var arrived=service.simulateStep(1L);
+        assertEquals(ShipmentStatus.DELIVERED,arrived.status());
+        assertEquals(13.0,arrived.lat(),0.00001);
+        assertEquals(78.0,arrived.lng(),0.00001);
+        assertEquals(List.of(List.of(13.0,78.0)),arrived.path());
+        assertEquals(arrived,service.simulateStep(1L));
+        verify(tracking,times(1)).saveAndFlush(any(ShipmentTracking.class));
+        verify(stock,times(1)).adjust(2L,25);
+    }
+
+    @Test void reconfirmOldDeliveryDoesNotReceiveStockAgain() {
+        inbound.setStatus(ShipmentStatus.DELIVERED);
+        inbound.setDeliveredAt(UtcTime.now().minusDays(1));
+        var originalTime=inbound.getDeliveredAt();
+        var repaired=service.status(1L,ShipmentStatus.DELIVERED);
+        assertEquals(13.0,repaired.lat(),0.00001);
+        assertEquals(78.0,repaired.lng(),0.00001);
+        assertEquals(originalTime,inbound.getDeliveredAt());
+        service.status(1L,ShipmentStatus.DELIVERED);
+        verify(tracking,times(1)).saveAndFlush(any(ShipmentTracking.class));
+        verifyNoInteractions(stock);
     }
 
     @Test void cantReopenDelivered() {

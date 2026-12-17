@@ -123,21 +123,49 @@ public class ShipmentService {
     public ShipmentResponse status(Long id, ShipmentStatus next) {
         Shipment s=locked(id);
         if (s.getStatus()==ShipmentStatus.DELIVERED) {
-            if (next==ShipmentStatus.DELIVERED) return dto(s); // idempotent, no repeated restock
-            throw ApiException.conflict("Delivered shipments cannot be reopened");
+            if (next!=ShipmentStatus.DELIVERED)
+                throw ApiException.conflict("Delivered shipments cannot be reopened");
+            // Explicit reconfirmation can repair old deliveries recorded before this fix.
+            // Never receive stock twice or change the original deliveredAt.
+            Location dest=catalog.requireLocation(s.getDestinationId());
+            if (!Objects.equals(s.getCurrentLatitude(),dest.getLatitude()) ||
+                !Objects.equals(s.getCurrentLongitude(),dest.getLongitude())) {
+                setDestination(s,dest);
+                persistEvent(s,UtcTime.now());
+            }
+            return dto(s);
         }
         if (s.getStatus()==next) return dto(s);
         LocalDateTime now=UtcTime.now();
         if (next==ShipmentStatus.DELIVERED) {
-            if (s.getShipmentType()==ShipmentType.INBOUND) stock.adjust(s.getProductId(),s.getQuantity());
-            s.setDeliveredAt(now);
-            // The explicit delivery event does not invent GPS telemetry.
+            completeDelivery(s,catalog.requireLocation(s.getDestinationId()),now);
+        } else {
+            s.setStatus(next);
+            ensureCoordinates(s);
+            persistEvent(s,now);
         }
-        s.setStatus(next); s.setUpdatedAt(now);
-        shipments.save(s);
-        ensureCoordinates(s);
-        record(s,now);
         return dto(s);
+    }
+
+    // A confirmed delivery is an arrival event at the registered destination,
+    // not a new measurement from a GPS device.
+    private void completeDelivery(Shipment s, Location dest, LocalDateTime now) {
+        if (s.getShipmentType()==ShipmentType.INBOUND) stock.adjust(s.getProductId(),s.getQuantity());
+        setDestination(s,dest);
+        s.setStatus(ShipmentStatus.DELIVERED);
+        s.setDeliveredAt(now);
+        persistEvent(s,now);
+    }
+
+    private void setDestination(Shipment s, Location dest) {
+        s.setCurrentLatitude(dest.getLatitude());
+        s.setCurrentLongitude(dest.getLongitude());
+    }
+
+    private void persistEvent(Shipment s, LocalDateTime now) {
+        s.setUpdatedAt(now);
+        shipments.save(s);
+        record(s,now);
     }
 
     @Transactional
@@ -183,11 +211,16 @@ public class ShipmentService {
         double dLat=dest.getLatitude()-s.getCurrentLatitude(), dLng=dest.getLongitude()-s.getCurrentLongitude();
         double distance=Math.hypot(dLat,dLng);
         double step=s.getStatus()==ShipmentStatus.DELAYED?0.03:0.12;
-        double fraction=distance<=step?1:step/distance;
-        s.setCurrentLatitude(s.getCurrentLatitude()+dLat*fraction);
-        s.setCurrentLongitude(s.getCurrentLongitude()+dLng*fraction);
-        s.setUpdatedAt(UtcTime.now()); shipments.save(s); record(s,s.getUpdatedAt());
-        if (fraction==1) return status(id,ShipmentStatus.DELIVERED);
+        LocalDateTime now=UtcTime.now();
+        if (distance<=step) {
+            // One final DELIVERED event, with exact coordinates, under the same lock.
+            completeDelivery(s,dest,now);
+        } else {
+            double fraction=step/distance;
+            s.setCurrentLatitude(s.getCurrentLatitude()+dLat*fraction);
+            s.setCurrentLongitude(s.getCurrentLongitude()+dLng*fraction);
+            persistEvent(s,now);
+        }
         return dto(s);
     }
 
