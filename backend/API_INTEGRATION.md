@@ -1,4 +1,4 @@
-# Frontend integration (phase 4)
+# Frontend integration
 
 Run migrations 001–014 before starting this backend. Base URL:
 `http://localhost:8080/api`. Set `VITE_USE_MOCK=false` and
@@ -28,9 +28,12 @@ Status/stock transition errors are 409 with the existing JSON error shape.
   to the first 100 events with optional page/size/productId filters.
 - Tracker fields remain backward compatible. GPS updates can include speed,
   heading, accuracy and note; missing telemetry remains null. No real routing
-  or telemetry source is invented. Forecast/dashboard/AI endpoints are later phases.
+  or telemetry source is invented. Forecast and dashboard endpoints are documented in [ANALYTICS.md](ANALYTICS.md); optional AI is documented in [AI_INTEGRATION.md](AI_INTEGRATION.md).
 
 The service logic requires the documented lifecycle; don't send manual On
 delivery driver/vehicle statuses or attempt to delete completed orders.
 The frontend ZIP has not been changed. No authentication has been added;
 keep the hackathon instance private until access control is implemented.
+
+See [README.md](README.md) for supported profiles and isolated integration tests.
+The optional restock `expedite` flag defaults to false when omitted.

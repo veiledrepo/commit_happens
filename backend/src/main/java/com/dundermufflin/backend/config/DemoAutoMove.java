@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 @Configuration
 @EnableScheduling
-@ConditionalOnExpression("${APP_DEMO_COMPATIBILITY:false} && ${APP_DEMO_AUTOMOVE:false}")
+@ConditionalOnExpression("${app.demo.compatibility:false} && ${app.demo.auto-move:false}")
 public class DemoAutoMove {
     private static final Logger log=LoggerFactory.getLogger(DemoAutoMove.class);
     private final ShipmentRepository repository;

@@ -70,5 +70,9 @@ public final class ApiDtos {
         Integer available, Integer reserved, long incoming, Integer reorderLevel, Integer safetyStock, String location) {}
 
     public record RestockRequest(@NotNull @Positive Long productId, @NotNull @Positive Integer quantity,
-        boolean expedite, Long sourceId, Long destinationId) {}
+        Boolean expedite, Long sourceId, Long destinationId) {
+        public RestockRequest {
+            expedite = Boolean.TRUE.equals(expedite);
+        }
+    }
 }
