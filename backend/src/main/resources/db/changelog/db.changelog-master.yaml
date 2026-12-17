@@ -12,3 +12,5 @@ databaseChangeLog:
       file: db/changelog/changes/005-seed-sample-data.yaml
   - include:
       file: db/changelog/changes/006-create-inventory.yaml
+  - include:
+      file: db/changelog/changes/007-seed-supplier-and-stock.yaml
