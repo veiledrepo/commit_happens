@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Supply Chain API
-  version: 0.4.0
+  version: 0.5.0
   description: Hackathon backend. See BUSINESS_RULES.md for lifecycle restrictions. Private/local use only; authentication
     is not implemented.
 servers:
@@ -1894,6 +1894,59 @@ paths:
           $ref: '#/components/responses/404'
         '409':
           $ref: '#/components/responses/409'
+  /analytics/dashboard:
+    get:
+      operationId: get_analytics_dashboard
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+  /analytics/inventory:
+    get:
+      operationId: get_analytics_inventory
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryForecast'
+  /analytics/inventory/{productId}:
+    get:
+      operationId: get_analytics_inventory_productId
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryForecast'
+        '404':
+          $ref: '#/components/responses/404'
+  /analytics/alerts:
+    get:
+      operationId: get_analytics_alerts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OperationalAlert'
 components:
   schemas:
     CreateShipmentRequest:
@@ -3344,6 +3397,254 @@ components:
           additionalProperties:
             type: string
           nullable: true
+    Risk:
+      type: string
+      enum:
+        - CRITICAL
+        - HIGH
+        - OK
+        - NO_DATA
+    DemandSource:
+      type: string
+      enum:
+        - CONFIGURED
+        - DISPATCH_HISTORY
+        - NO_DATA
+    Severity:
+      type: string
+      enum:
+        - CRITICAL
+        - HIGH
+        - WARNING
+    AlertType:
+      type: string
+      enum:
+        - STOCKOUT_RISK
+        - REORDER_LEVEL
+        - SHIPMENT_DELAYED
+        - INBOUND_ETA_UNCERTAIN
+        - ORDER_OVERDUE
+        - PURCHASE_ORDER_OVERDUE
+        - DRIVER_LICENCE_EXPIRED
+        - VEHICLE_MAINTENANCE_DUE
+    ProjectionPoint:
+      type: object
+      properties:
+        day:
+          type: integer
+          format: int32
+        date:
+          type: string
+          format: date
+        stock:
+          type: integer
+          format: int64
+    RestockAdvice:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+        expedite:
+          type: boolean
+        etaDays:
+          type: integer
+          format: int32
+        lateByDays:
+          type: integer
+          format: int32
+          nullable: true
+    InventoryForecast:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        onHand:
+          type: integer
+          format: int32
+        reserved:
+          type: integer
+          format: int32
+        available:
+          type: integer
+          format: int32
+        dailyUse:
+          type: number
+          format: double
+        demandSource:
+          $ref: '#/components/schemas/DemandSource'
+        leadTimeDays:
+          type: integer
+          format: int32
+        incoming:
+          type: integer
+          format: int64
+        scheduledIncoming:
+          type: integer
+          format: int64
+        uncertainIncoming:
+          type: integer
+          format: int64
+        reorderPoint:
+          type: integer
+          format: int64
+        daysOfCover:
+          type: number
+          format: double
+          nullable: true
+        stockoutDay:
+          type: integer
+          format: int32
+          nullable: true
+        stockoutDate:
+          type: string
+          format: date
+          nullable: true
+        risk:
+          $ref: '#/components/schemas/Risk'
+        projection:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectionPoint'
+        recommendation:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/RestockAdvice'
+    OperationalAlert:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/AlertType'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        entityType:
+          type: string
+        entityId:
+          type: integer
+          format: int64
+        reference:
+          type: string
+          nullable: true
+        message:
+          type: string
+    Kpis:
+      type: object
+      properties:
+        pendingOrders:
+          type: integer
+          format: int64
+        lowStockProducts:
+          type: integer
+          format: int64
+        openPurchaseOrders:
+          type: integer
+          format: int64
+        availableDrivers:
+          type: integer
+          format: int64
+        availableVehicles:
+          type: integer
+          format: int64
+        productsTracked:
+          type: integer
+          format: int64
+        unitsOnHand:
+          type: integer
+          format: int64
+        unitsAvailable:
+          type: integer
+          format: int64
+        unitsReserved:
+          type: integer
+          format: int64
+        forecastStockoutRisk:
+          type: integer
+          format: int64
+        activeShipments:
+          type: integer
+          format: int64
+        inboundShipments:
+          type: integer
+          format: int64
+        outboundShipments:
+          type: integer
+          format: int64
+        delayedShipments:
+          type: integer
+          format: int64
+        deliveredShipments:
+          type: integer
+          format: int64
+        overdueOrders:
+          type: integer
+          format: int64
+        overduePurchaseOrders:
+          type: integer
+          format: int64
+    ShipmentFlow:
+      type: object
+      properties:
+        inbound:
+          type: integer
+          format: int64
+        outbound:
+          type: integer
+          format: int64
+        transfer:
+          type: integer
+          format: int64
+        delayed:
+          type: integer
+          format: int64
+        delivered:
+          type: integer
+          format: int64
+    DeliveryPerformance:
+      type: object
+      properties:
+        delivered:
+          type: integer
+          format: int64
+        deliveredWithEta:
+          type: integer
+          format: int64
+        deliveredOnTime:
+          type: integer
+          format: int64
+        onTimeRatePercent:
+          type: number
+          format: double
+          nullable: true
+    Dashboard:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        kpis:
+          $ref: '#/components/schemas/Kpis'
+        shipmentFlow:
+          $ref: '#/components/schemas/ShipmentFlow'
+        deliveryPerformance:
+          $ref: '#/components/schemas/DeliveryPerformance'
+        inventory:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryForecast'
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationalAlert'
   responses:
     '400':
       description: Invalid input

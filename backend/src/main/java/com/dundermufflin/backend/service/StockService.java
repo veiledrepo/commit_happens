@@ -163,7 +163,7 @@ public class StockService {
             if (remaining <= 0) continue;
             Shipment s = linked.get(po.getId());
             LocalDateTime eta = s != null && s.getExpectedDeliveryAt() != null ? s.getExpectedDeliveryAt()
-                    : po.getExpectedDate() == null ? null : po.getExpectedDate().atStartOfDay();
+                    : po.getExpectedDate() == null ? null : po.getExpectedDate().atTime(23, 59, 59); // date-only ETA is due by end of UTC date
             result.add(new Arrival(po.getProductId(), s == null ? null : s.getId(), remaining, eta));
         }
         return result;
