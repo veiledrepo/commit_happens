@@ -8,4 +8,5 @@ public interface ShipmentTrackingRepository extends JpaRepository<ShipmentTracki
     List<ShipmentTracking> findByShipmentIdOrderByRecordedAtAscIdAsc(Long shipmentId);
     List<ShipmentTracking> findByShipmentIdInOrderByRecordedAtAscIdAsc(Collection<Long> ids);
     void deleteByShipmentId(Long shipmentId);
+    Optional<ShipmentTracking> findFirstByShipmentIdOrderByRecordedAtDescIdDesc(Long shipmentId);
 }
