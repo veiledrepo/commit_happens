@@ -2,6 +2,7 @@
 // When the backend is ready: set VITE_USE_MOCK=false in .env, then adjust
 // toShipment() below if the field names differ.
 import { cityByName } from "../config/cities.js";
+import { applyMockStatus, advanceMockShipment } from "../lib/mockShipmentMovement.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
@@ -61,7 +62,6 @@ const api = {
 let nextId = 1;
 let mockData = [];
 let hq = null;
-let timer = null;
 
 function makeMock(destName, status, progress = 0) {
   const d = cityByName(destName);
@@ -84,24 +84,7 @@ function makeMock(destName, status, progress = 0) {
 }
 
 function tick() {
-  mockData = mockData.map((s) => {
-    if (s.status === "DELIVERED") return s;
-    const step = s.status === "DELAYED" ? 0.03 : 0.12; // degrees per tick
-    const dLat = s.destLat - s.lat;
-    const dLng = s.destLng - s.lng;
-    const dist = Math.hypot(dLat, dLng);
-    const arrived = dist <= step;
-    const lat = arrived ? s.destLat : s.lat + (dLat / dist) * step;
-    const lng = arrived ? s.destLng : s.lng + (dLng / dist) * step;
-    return {
-      ...s,
-      lat,
-      lng,
-      status: arrived ? "DELIVERED" : s.status,
-      updatedAt: new Date().toISOString(),
-      path: [...s.path, [lat, lng]],
-    };
-  });
+  mockData = mockData.map((s) => advanceMockShipment(s));
 }
 
 // Called once the browser has told us where "here" is.
@@ -114,7 +97,7 @@ export function setHeadquarters(location) {
     makeMock("Mangaluru", "DELAYED", 0.4),
     makeMock("Chennai", "IN_TRANSIT", 0.05),
   ];
-  timer = setInterval(tick, 3000);
+  setInterval(tick, 3000);
 }
 
 const mockApi = {
@@ -125,7 +108,7 @@ const mockApi = {
     return s;
   },
   setStatus: async (id, status) => {
-    mockData = mockData.map((s) => (s.id === id ? { ...s, status } : s));
+    mockData = mockData.map((s) => (s.id === id ? applyMockStatus(s, status) : s));
     return null;
   },
 };

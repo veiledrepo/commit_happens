@@ -9,7 +9,7 @@ import {
   Popup,
   useMap,
 } from "react-leaflet";
-import { statusOf } from "../config/statusConfig.js";
+import { mapShipments, showDestination } from "../lib/shipmentMapModel.js";
 
 // divIcon avoids the broken default-marker-image problem with Vite.
 const pin = (color, selected) =>
@@ -30,11 +30,12 @@ const hqIcon = L.divIcon({
 function FlyToSelected({ shipment }) {
   const map = useMap();
   const id = shipment?.id;
+  const delivered = shipment?.status === "DELIVERED";
   useEffect(() => {
     if (shipment) map.flyTo([shipment.lat, shipment.lng], Math.max(map.getZoom(), 7));
-    // only re-focus when the selection changes, not on every position update
+    // Re-focus on selection and confirmed arrival, not every position update
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, delivered]);
   return null;
 }
 
@@ -60,20 +61,19 @@ export default function ShipmentMap({ hq, shipments, selectedId, onSelect }) {
         </Popup>
       </Marker>
 
-      {shipments.map((s) => {
-        const { color, label } = statusOf(s.status);
-        const isSel = s.id === selectedId;
+      {mapShipments(shipments, selectedId).map(({ shipment: s, selected: isSel, color, label, route }) => {
         return (
           <div key={s.id}>
-            {s.path.length > 1 && (
+            {route.length > 1 && (
               <Polyline
-                positions={s.path}
-                pathOptions={{ color, weight: isSel ? 4 : 2, opacity: isSel ? 0.9 : 0.45 }}
+                positions={route}
+                pathOptions={{ color, weight: 4, opacity: 0.85 }}
               />
             )}
             <Marker
               position={[s.lat, s.lng]}
               icon={pin(color, isSel)}
+              zIndexOffset={isSel ? 1500 : 0}
               eventHandlers={{ click: () => onSelect(s.id) }}
             >
               <Popup>
@@ -88,7 +88,7 @@ export default function ShipmentMap({ hq, shipments, selectedId, onSelect }) {
         );
       })}
 
-      {selected && selected.destLat != null && (
+      {showDestination(selected) && (
         <CircleMarker
           center={[selected.destLat, selected.destLng]}
           radius={8}
