@@ -14,3 +14,7 @@ li { flex: 1; border-top: 4px solid #dde; padding-top: 4px; }
 li.done { border-color: #2563eb; }
 .error { color: #dc2626; }
 .map { height: 320px; margin-top: 12px; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.85rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #dde; }
+tr.Critical { background: #fee2e2; }
+tr.Low { background: #fef3c7; }
