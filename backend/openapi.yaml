@@ -1,0 +1,3365 @@
+openapi: 3.0.3
+info:
+  title: Supply Chain API
+  version: 0.4.0
+  description: Hackathon backend. See BUSINESS_RULES.md for lifecycle restrictions. Private/local use only; authentication
+    is not implemented.
+servers:
+  - url: http://localhost:8080/api
+paths:
+  /customers:
+    get:
+      operationId: get_customers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_customers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CustomerRequest'
+                - type: object
+                  required:
+                    - name
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /customers/{id}:
+    get:
+      operationId: get_customers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_customers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_customers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_customers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /suppliers:
+    get:
+      operationId: get_suppliers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplierResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_suppliers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/SupplierRequest'
+                - type: object
+                  required:
+                    - name
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /suppliers/{id}:
+    get:
+      operationId: get_suppliers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_suppliers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_suppliers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_suppliers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /products:
+    get:
+      operationId: get_products
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductStockResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductWriteRequest'
+                - type: object
+                  required:
+                    - sku
+                    - name
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStockResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /products/{id}:
+    get:
+      operationId: get_products_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStockResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_products_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStockResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_products_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStockResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_products_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /orders:
+    get:
+      operationId: get_orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/OrderRequest'
+                - type: object
+                  required:
+                    - number
+                    - customerId
+                    - productId
+                    - quantity
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /orders/{id}:
+    get:
+      operationId: get_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /purchase-orders:
+    get:
+      operationId: get_purchase_orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_purchase_orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/PurchaseRequest'
+                - type: object
+                  required:
+                    - number
+                    - supplierId
+                    - productId
+                    - quantity
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /purchase-orders/{id}:
+    get:
+      operationId: get_purchase_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_purchase_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_purchase_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_purchase_orders_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /drivers:
+    get:
+      operationId: get_drivers
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_drivers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DriverRequest'
+                - type: object
+                  required:
+                    - name
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /drivers/{id}:
+    get:
+      operationId: get_drivers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_drivers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_drivers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_drivers_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /vehicles:
+    get:
+      operationId: get_vehicles
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_vehicles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/VehicleRequest'
+                - type: object
+                  required:
+                    - reg
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /vehicles/{id}:
+    get:
+      operationId: get_vehicles_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_vehicles_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_vehicles_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_vehicles_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /orders/{id}/status:
+    put:
+      operationId: put_orders_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_orders_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /purchase-orders/{id}/status:
+    put:
+      operationId: put_purchase_orders_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_purchase_orders_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessStatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/status:
+    put:
+      operationId: put_shipments_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_shipments_id_status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/assignment:
+    put:
+      operationId: put_shipments_id_assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_shipments_id_assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/location:
+    put:
+      operationId: put_shipments_id_location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    patch:
+      operationId: patch_shipments_id_location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_shipments_id_location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /locations:
+    get:
+      operationId: get_locations
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_locations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /locations/{id}:
+    get:
+      operationId: get_locations_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_locations_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_locations_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments:
+    get:
+      operationId: get_shipments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_shipments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShipmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}:
+    get:
+      operationId: get_shipments_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    delete:
+      operationId: delete_shipments_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: No content
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/tracking-number/{number}:
+    get:
+      operationId: get_shipments_tracking_number_number
+      parameters:
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/tracking:
+    get:
+      operationId: get_shipments_id_tracking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrackingResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/status-history:
+    get:
+      operationId: get_shipments_id_status_history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShipmentStatusEventResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/tracking-number/{number}/status-history:
+    get:
+      operationId: get_shipments_tracking_number_number_status_history
+      parameters:
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShipmentStatusEventResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /inventory:
+    get:
+      operationId: get_inventory
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /inventory/{productId}:
+    get:
+      operationId: get_inventory_productId
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    put:
+      operationId: put_inventory_productId
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /alerts:
+    get:
+      operationId: get_alerts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /health:
+    get:
+      operationId: get_health
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /drivers/available:
+    get:
+      operationId: get_drivers_available
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DriverResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /vehicles/available:
+    get:
+      operationId: get_vehicles_available
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /stock-movements/{id}:
+    get:
+      operationId: get_stock_movements_id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /stock-movements:
+    get:
+      operationId: get_stock_movements
+      parameters:
+        - name: productId
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockMovementResponse'
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+                format: int64
+              description: Total matching events
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+    post:
+      operationId: post_stock_movements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /restock-shipments:
+    post:
+      operationId: post_restock_shipments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestockRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /purchase-orders/{id}/receive:
+    post:
+      operationId: post_purchase_orders_id_receive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+  /shipments/{id}/simulate-step:
+    post:
+      operationId: post_shipments_id_simulate_step
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+components:
+  schemas:
+    CreateShipmentRequest:
+      type: object
+      properties:
+        sourceId:
+          type: integer
+          format: int64
+          nullable: true
+        destinationId:
+          type: integer
+          format: int64
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        shipmentType:
+          type: string
+          enum:
+            - INBOUND
+            - OUTBOUND
+            - TRANSFER
+          nullable: true
+        expectedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+        origin:
+          type: string
+          maxLength: 150
+          nullable: true
+        destination:
+          type: string
+          maxLength: 150
+          nullable: true
+    InboundResponse:
+      type: object
+      properties:
+        shipmentId:
+          type: integer
+          format: int64
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        etaDays:
+          type: integer
+          format: int64
+        expectedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+    InventoryRequest:
+      type: object
+      properties:
+        onHand:
+          type: integer
+          format: int32
+          minimum: 0
+        dailyUse:
+          type: number
+          minimum: 0
+        leadTimeDays:
+          type: integer
+          format: int32
+          minimum: 0
+      required:
+        - onHand
+        - dailyUse
+        - leadTimeDays
+    InventoryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        onHand:
+          type: integer
+          format: int32
+          nullable: true
+        dailyUse:
+          type: number
+          nullable: true
+        leadTimeDays:
+          type: integer
+          format: int32
+          nullable: true
+        inbound:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboundResponse'
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        available:
+          type: integer
+          format: int32
+          nullable: true
+        reserved:
+          type: integer
+          format: int32
+          nullable: true
+        incoming:
+          type: integer
+          format: int64
+        reorderLevel:
+          type: integer
+          format: int32
+          nullable: true
+        safetyStock:
+          type: integer
+          format: int32
+          nullable: true
+        location:
+          type: string
+          nullable: true
+    LocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        type:
+          type: string
+          minLength: 1
+          maxLength: 50
+        address:
+          type: string
+          maxLength: 255
+          nullable: true
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        city:
+          type: string
+          maxLength: 100
+          nullable: true
+        state:
+          type: string
+          maxLength: 100
+          nullable: true
+        postalCode:
+          type: string
+          maxLength: 20
+          nullable: true
+        countryCode:
+          type: string
+          maxLength: 2
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+      required:
+        - name
+        - type
+        - latitude
+        - longitude
+    LocationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        countryCode:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+    LocationUpdate:
+      type: object
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        speedKmh:
+          type: number
+          minimum: 0
+          nullable: true
+        heading:
+          type: number
+          minimum: 0
+          maximum: 360
+          exclusiveMaximum: true
+          nullable: true
+        accuracyM:
+          type: number
+          minimum: 0
+          nullable: true
+        note:
+          type: string
+          maxLength: 1000
+          nullable: true
+      required:
+        - latitude
+        - longitude
+    ProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 60
+        unit:
+          type: string
+          maxLength: 30
+          nullable: true
+      required:
+        - name
+        - sku
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+    RestockRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 0
+          exclusiveMinimum: true
+        expedite:
+          type: boolean
+        sourceId:
+          type: integer
+          format: int64
+          nullable: true
+        destinationId:
+          type: integer
+          format: int64
+          nullable: true
+      required:
+        - productId
+        - quantity
+    ShipmentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        trackingNumber:
+          type: string
+          nullable: true
+        origin:
+          type: string
+          nullable: true
+        destination:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - IN_TRANSIT
+            - DELAYED
+            - DELIVERED
+          nullable: true
+        lat:
+          type: number
+        lng:
+          type: number
+        destLat:
+          type: number
+        destLng:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        path:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+          nullable: true
+        shipmentType:
+          type: string
+          enum:
+            - INBOUND
+            - OUTBOUND
+            - TRANSFER
+          nullable: true
+        sourceId:
+          type: integer
+          format: int64
+          nullable: true
+        destinationId:
+          type: integer
+          format: int64
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        productName:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        expectedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        delayed:
+          type: boolean
+        customer:
+          type: string
+          nullable: true
+        simulated:
+          type: boolean
+        driverId:
+          type: integer
+          format: int64
+          nullable: true
+        vehicleId:
+          type: integer
+          format: int64
+          nullable: true
+        orderId:
+          type: integer
+          format: int64
+          nullable: true
+        purchaseOrderId:
+          type: integer
+          format: int64
+          nullable: true
+        dispatchedAt:
+          type: string
+          format: date-time
+          nullable: true
+        heading:
+          type: number
+          nullable: true
+        speedKmh:
+          type: number
+          nullable: true
+        paused:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        delayReason:
+          type: string
+          nullable: true
+    StatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - IN_TRANSIT
+            - DELAYED
+            - DELIVERED
+      required:
+        - status
+    TrackingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        shipmentId:
+          type: integer
+          format: int64
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum:
+            - IN_TRANSIT
+            - DELAYED
+            - DELIVERED
+          nullable: true
+        recordedAt:
+          type: string
+          format: date-time
+          nullable: true
+        speedKmh:
+          type: number
+          nullable: true
+        heading:
+          type: number
+          nullable: true
+        accuracyM:
+          type: number
+          nullable: true
+        locationSource:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+    AssignmentRequest:
+      type: object
+      properties:
+        driverId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+        vehicleId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+      required:
+        - driverId
+        - vehicleId
+    BusinessStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          minLength: 1
+      required:
+        - status
+    CustomerRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+          nullable: true
+        contact:
+          type: string
+          maxLength: 150
+          nullable: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        phone:
+          type: string
+          maxLength: 40
+          nullable: true
+        city:
+          type: string
+          maxLength: 100
+          nullable: true
+        address:
+          type: string
+          maxLength: 2000
+          nullable: true
+        postalCode:
+          type: string
+          maxLength: 20
+          nullable: true
+        locationId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    CustomerResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        contact:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        locationId:
+          type: integer
+          format: int64
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Active
+            - On hold
+            - Inactive
+        notes:
+          type: string
+          nullable: true
+    DriverRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+          nullable: true
+        phone:
+          type: string
+          maxLength: 40
+          nullable: true
+        licence:
+          type: string
+          maxLength: 80
+          nullable: true
+        licenceExpiry:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    DriverResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        licence:
+          type: string
+          nullable: true
+        licenceExpiry:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Available
+            - On delivery
+            - Off duty
+        notes:
+          type: string
+          nullable: true
+    OrderRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        currencyCode:
+          type: string
+          nullable: true
+          readOnly: true
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        dispatchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        number:
+          type: string
+          maxLength: 60
+          nullable: true
+        customerId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          nullable: true
+        unitPrice:
+          type: number
+          minimum: 0
+          nullable: true
+        expectedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+        cancellationReason:
+          type: string
+          maxLength: 1000
+          nullable: true
+    OrderResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        customerId:
+          type: integer
+          format: int64
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Received
+            - Verified
+            - Confirmed
+            - Processing
+            - Packed
+            - Dispatched
+            - Delivered
+            - Cancelled
+            - Rejected
+            - On hold
+        priority:
+          type: string
+          nullable: true
+        unitPrice:
+          type: number
+          nullable: true
+        currencyCode:
+          type: string
+          nullable: true
+        expectedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+        dispatchedAt:
+          type: string
+          format: date-time
+          nullable: true
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+    ProductStockResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        category:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          nullable: true
+        unitWeightKg:
+          type: number
+          nullable: true
+        onHand:
+          type: integer
+          format: int32
+          nullable: true
+        available:
+          type: integer
+          format: int32
+          nullable: true
+        reserved:
+          type: integer
+          format: int32
+          nullable: true
+        incoming:
+          type: integer
+          format: int64
+        reorderLevel:
+          type: integer
+          format: int32
+          nullable: true
+        safetyStock:
+          type: integer
+          format: int32
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+    ProductWriteRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        onHand:
+          type: integer
+          format: int32
+          nullable: true
+          readOnly: true
+        reserved:
+          type: integer
+          format: int32
+          nullable: true
+          readOnly: true
+        incoming:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 60
+          nullable: true
+        name:
+          type: string
+          maxLength: 150
+          nullable: true
+        unit:
+          type: string
+          maxLength: 30
+          nullable: true
+        category:
+          type: string
+          maxLength: 100
+          nullable: true
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+          nullable: true
+        unitWeightKg:
+          type: number
+          minimum: 0
+          nullable: true
+        available:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        reorderLevel:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        safetyStock:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        location:
+          type: string
+          maxLength: 100
+          nullable: true
+        active:
+          type: boolean
+          nullable: true
+    PurchaseRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        date:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+        currencyCode:
+          type: string
+          nullable: true
+          readOnly: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        shippedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        lastReceivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        receivedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        number:
+          type: string
+          maxLength: 60
+          nullable: true
+        supplierId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        received:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        expected:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          nullable: true
+        unitCost:
+          type: number
+          minimum: 0
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+        cancellationReason:
+          type: string
+          maxLength: 1000
+          nullable: true
+    PurchaseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        supplierId:
+          type: integer
+          format: int64
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        received:
+          type: integer
+          format: int32
+          nullable: true
+        expected:
+          type: string
+          format: date
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Draft
+            - Sent
+            - Shipped
+            - Partially received
+            - Received
+            - Cancelled
+        priority:
+          type: string
+          nullable: true
+        unitCost:
+          type: number
+          nullable: true
+        currencyCode:
+          type: string
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        shippedAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastReceivedAt:
+          type: string
+          format: date-time
+          nullable: true
+        receivedAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        cancellationReason:
+          type: string
+          nullable: true
+    ReceiptRequest:
+      type: object
+      properties:
+        received:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Cumulative quantity received, not an increment.
+      required:
+        - received
+    ShipmentStatusEventResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        shipmentId:
+          type: integer
+          format: int64
+          nullable: true
+        trackingNumber:
+          type: string
+          nullable: true
+        previousStatus:
+          type: string
+          nullable: true
+        newStatus:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        recordedAt:
+          type: string
+          format: date-time
+          nullable: true
+    StockAdjustmentRequest:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+        quantity:
+          type: integer
+          format: int32
+        type:
+          type: string
+          nullable: true
+          description: Optional; only Adjustment is accepted.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+        - productId
+        - quantity
+        - reason
+    StockMovementResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        type:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          nullable: true
+        onHandDelta:
+          type: integer
+          format: int32
+          nullable: true
+        reservedDelta:
+          type: integer
+          format: int32
+          nullable: true
+        onHandAfter:
+          type: integer
+          format: int32
+          nullable: true
+        reservedAfter:
+          type: integer
+          format: int32
+          nullable: true
+        orderId:
+          type: integer
+          format: int64
+          nullable: true
+        purchaseOrderId:
+          type: integer
+          format: int64
+          nullable: true
+        shipmentId:
+          type: integer
+          format: int64
+          nullable: true
+        referenceNumber:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+    SupplierRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        onTimeRate:
+          type: number
+          nullable: true
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+          nullable: true
+        contact:
+          type: string
+          maxLength: 150
+          nullable: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        phone:
+          type: string
+          maxLength: 40
+          nullable: true
+        city:
+          type: string
+          maxLength: 100
+          nullable: true
+        address:
+          type: string
+          maxLength: 2000
+          nullable: true
+        postalCode:
+          type: string
+          maxLength: 20
+          nullable: true
+        locationId:
+          type: integer
+          format: int64
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        leadTimeDays:
+          type: integer
+          format: int32
+          minimum: 0
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    SupplierResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        contact:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        locationId:
+          type: integer
+          format: int64
+          nullable: true
+        leadTimeDays:
+          type: integer
+          format: int32
+          nullable: true
+        onTimeRate:
+          type: number
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Active
+            - Inactive
+        notes:
+          type: string
+          nullable: true
+    VehicleRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        reg:
+          type: string
+          maxLength: 60
+          nullable: true
+        type:
+          type: string
+          nullable: true
+        capacityKg:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        maintenanceDue:
+          type: string
+          format: date
+          nullable: true
+        lastMaintenanceDate:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+    VehicleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        reg:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+          enum:
+            - Van
+            - Mini truck
+            - Truck
+        capacityKg:
+          type: number
+          nullable: true
+        maintenanceDue:
+          type: string
+          format: date
+          nullable: true
+        lastMaintenanceDate:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+            - Available
+            - On delivery
+            - Under maintenance
+        notes:
+          type: string
+          nullable: true
+    Alert:
+      type: object
+      properties:
+        shipmentId:
+          type: integer
+          format: int64
+          nullable: true
+        trackingNumber:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          format: int32
+        message:
+          type: string
+          nullable: true
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+  responses:
+    '400':
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    '404':
+      description: Record not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    '409':
+      description: Business or database conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

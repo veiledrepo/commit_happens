@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -240,9 +241,15 @@ public class ShipmentService {
         double lat=req.latitude(), lng=req.longitude();
         if (!Double.isFinite(lat)||!Double.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)
             throw ApiException.badRequest("Invalid coordinates");
+        BigDecimal speed=ServiceChecks.decimal(req.speedKmh(),"Speed",9,3,false);
+        BigDecimal heading=ServiceChecks.decimal(req.heading(),"Heading",6,3,false);
+        BigDecimal accuracy=ServiceChecks.decimal(req.accuracyM(),"Accuracy",10,3,false);
+        if (heading!=null && heading.compareTo(BigDecimal.valueOf(360))>=0)
+            throw ApiException.badRequest("Heading must be less than 360 degrees");
+        String note=ServiceChecks.optional(req.note(),"Tracking note",1000);
         LocalDateTime now=UtcTime.now();
         s.setCurrentLatitude(lat); s.setCurrentLongitude(lng); s.setUpdatedAt(now);
-        shipments.save(s); record(s,now,"MANUAL_GPS");
+        shipments.save(s); record(s,now,"MANUAL_GPS",speed,heading,accuracy,note);
         return dto(s);
     }
 
@@ -250,7 +257,7 @@ public class ShipmentService {
     public List<TrackingResponse> history(Long id) {
         require(id);
         return tracking.findByShipmentIdOrderByRecordedAtAscIdAsc(id).stream()
-            .map(t -> new TrackingResponse(t.getId(),t.getShipmentId(),t.getLatitude(),t.getLongitude(),t.getStatus(),UtcTime.instant(t.getRecordedAt()))).toList();
+            .map(t -> new TrackingResponse(t.getId(),t.getShipmentId(),t.getLatitude(),t.getLongitude(),t.getStatus(),UtcTime.instant(t.getRecordedAt()),t.getSpeedKmh(),t.getHeading(),t.getAccuracyM(),t.getLocationSource(),t.getNote())).toList();
     }
 
     @Transactional
@@ -365,9 +372,13 @@ public class ShipmentService {
         }
     }
     private void record(Shipment s, LocalDateTime when, String source) {
+        record(s,when,source,null,null,null,null);
+    }
+    private void record(Shipment s, LocalDateTime when, String source, BigDecimal speed, BigDecimal heading,
+                        BigDecimal accuracy, String note) {
         ShipmentTracking t=new ShipmentTracking();
         t.setShipmentId(s.getId()); t.setLatitude(s.getCurrentLatitude()); t.setLongitude(s.getCurrentLongitude());
-        t.setRecordedAt(when); t.setStatus(s.getStatus()); t.setLocationSource(source); tracking.saveAndFlush(t);
+        t.setRecordedAt(when); t.setStatus(s.getStatus()); t.setLocationSource(source); t.setSpeedKmh(speed); t.setHeading(heading); t.setAccuracyM(accuracy); t.setNote(note); tracking.saveAndFlush(t);
     }
     private void recordStatus(Shipment s, String previous, String next, String reason, LocalDateTime when) {
         ShipmentStatusHistory event = new ShipmentStatusHistory();
@@ -386,9 +397,13 @@ public class ShipmentService {
         if (path.isEmpty()) path=List.of(List.of(src.getLatitude(),src.getLongitude()),List.of(lat,lng));
         boolean delayed=s.getStatus()==ShipmentStatus.DELAYED || (s.getStatus()!=ShipmentStatus.DELIVERED && s.getExpectedDeliveryAt()!=null && s.getExpectedDeliveryAt().isBefore(now));
         ShipmentStatus displayed=delayed?ShipmentStatus.DELAYED:s.getStatus();
+        ShipmentTracking latest=history.isEmpty()?null:history.get(history.size()-1);
         return new ShipmentResponse(s.getId(), s.getTrackingNumber(),src.getName(),dest.getName(),displayed,lat,lng,
             dest.getLatitude(),dest.getLongitude(),UtcTime.instant(s.getUpdatedAt()),path,s.getShipmentType(),
             src.getId(),dest.getId(),product.getId(),product.getName(),s.getQuantity(),UtcTime.instant(s.getCreatedAt()),
-            UtcTime.instant(s.getExpectedDeliveryAt()),UtcTime.instant(s.getDeliveredAt()),delayed,dest.getName(),Boolean.TRUE.equals(s.getSimulated()) || s.getTrackingNumber().startsWith("DEMO-"));
+            UtcTime.instant(s.getExpectedDeliveryAt()),UtcTime.instant(s.getDeliveredAt()),delayed,dest.getName(),Boolean.TRUE.equals(s.getSimulated()) || s.getTrackingNumber().startsWith("DEMO-"),
+            s.getDriverId(),s.getVehicleId(),s.getOrderId(),s.getPurchaseOrderId(),UtcTime.instant(s.getDispatchedAt()),
+            latest==null?null:latest.getHeading(),latest==null?null:latest.getSpeedKmh(),s.getPauseReason(),
+            s.getNote()!=null?s.getNote():latest==null?null:latest.getNote(),s.getDelayReason());
     }
 }

@@ -175,6 +175,8 @@ public class StockService {
                 .map(a -> new InboundResponse(a.shipmentId(), a.quantity(), UtcTime.etaDays(a.eta(), now),
                         UtcTime.instant(a.eta()))).toList();
         return new InventoryResponse(p.getId(), p.getSku(), p.getName(), p.getUnit() == null ? "units" : p.getUnit(),
-                i.getOnHand(), i.getDailyUse(), i.getLeadTimeDays(), arrivals, UtcTime.instant(i.getUpdatedAt()));
+                i.getOnHand(), i.getDailyUse(), i.getLeadTimeDays(), arrivals, UtcTime.instant(i.getUpdatedAt()),i.getAvailableQuantity(),
+                i.getReservedQuantity(),inbound.stream().mapToLong(Arrival::quantity).sum(),
+                i.getReorderLevel(),i.getSafetyStock(),i.getStorageLocation());
     }
 }

@@ -2,6 +2,7 @@ package com.dundermufflin.backend.service;
 
 import com.dundermufflin.backend.entity.ShipmentStatusHistory;
 import com.dundermufflin.backend.entity.StockMovement;
+import com.dundermufflin.backend.exception.ApiException;
 import com.dundermufflin.backend.repository.ShipmentStatusHistoryRepository;
 import com.dundermufflin.backend.repository.StockMovementRepository;
 import org.springframework.data.domain.Page;
@@ -18,6 +19,10 @@ public class HistoryService {
 
     public HistoryService(StockMovementRepository movements, ShipmentStatusHistoryRepository statuses) {
         this.movements=movements; this.statuses=statuses;
+    }
+
+    public StockMovement stockMovement(Long id) {
+        return movements.findById(id).orElseThrow(() -> ApiException.notFound("Stock movement not found: "+id));
     }
 
     public Page<StockMovement> stockMovements(Long productId, Pageable pageable) {

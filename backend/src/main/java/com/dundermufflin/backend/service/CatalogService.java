@@ -83,12 +83,20 @@ public class CatalogService {
         if (!Double.isFinite(r.latitude()) || !Double.isFinite(r.longitude())) throw ApiException.badRequest("Coordinates must be finite");
         l.setName(r.name().trim()); l.setType(r.type().trim().toUpperCase(Locale.ROOT)); l.setAddress(r.address());
         l.setLatitude(r.latitude()); l.setLongitude(r.longitude());
+        if (r.city()!=null) l.setCity(ServiceChecks.optional(r.city(),"City",100));
+        if (r.state()!=null) l.setState(ServiceChecks.optional(r.state(),"State",100));
+        if (r.postalCode()!=null) l.setPostalCode(ServiceChecks.optional(r.postalCode(),"Postal code",20));
+        if (r.countryCode()!=null) {
+            String country=ServiceChecks.optional(r.countryCode(),"Country code",2);
+            l.setCountryCode(country==null?null:country.toUpperCase(Locale.ROOT));
+        }
+        if (r.active()!=null) l.setActive(r.active());
     }
     private static void apply(Product p, ProductRequest r) {
         p.setName(r.name().trim()); p.setSku(r.sku().trim().toUpperCase(Locale.ROOT)); p.setUnit(r.unit());
     }
     static LocationResponse locationDto(Location l) {
-        return new LocationResponse(l.getId(), l.getName(), l.getType(), l.getAddress(), l.getLatitude(), l.getLongitude());
+        return new LocationResponse(l.getId(), l.getName(), l.getType(), l.getAddress(), l.getLatitude(), l.getLongitude(), l.getCity(), l.getState(), l.getPostalCode(), l.getCountryCode(), l.getActive());
     }
     static ProductResponse productDto(Product p) { return new ProductResponse(p.getId(), p.getName(), p.getSku(), p.getUnit()); }
 }

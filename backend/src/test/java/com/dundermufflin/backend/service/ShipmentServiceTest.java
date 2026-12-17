@@ -6,6 +6,7 @@ import com.dundermufflin.backend.exception.ApiException;
 import com.dundermufflin.backend.dto.ApiDtos.*;
 import org.junit.jupiter.api.*;
 import java.util.*;
+import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -127,5 +128,17 @@ class ShipmentServiceTest {
 
     @Test void rejectsDemoInRealMode() {
         assertThrows(ApiException.class,()->service.simulateStep(1L));
+    }
+
+    @Test void storesSuppliedTelemetryWithoutInventingMissingValues() {
+        var response=service.updateLocation(1L,new LocationUpdate(12.4,77.4,new BigDecimal("34.5"),
+                new BigDecimal("90"),new BigDecimal("10"),"GPS sample"));
+        assertEquals(new BigDecimal("34.500"),response.speedKmh());
+        assertEquals(new BigDecimal("90.000"),response.heading());
+        assertEquals("GPS sample",response.note());
+        var event=org.mockito.ArgumentCaptor.forClass(ShipmentTracking.class);
+        verify(tracking).saveAndFlush(event.capture());
+        assertEquals("MANUAL_GPS",event.getValue().getLocationSource());
+        assertThrows(ApiException.class,()->service.updateLocation(1L,new LocationUpdate(12.4,77.4,null,new BigDecimal("360"),null,null)));
     }
 }
