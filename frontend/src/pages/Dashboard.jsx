@@ -1,124 +1,102 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import usePolling from "../hooks/usePolling.js";
 import {
-  getShipments,
-  createShipment,
-  updateShipmentStatus,
-  setHeadquarters,
-  isMockMode,
+  getShipments, createShipment, updateShipmentStatus, cancelShipment, currentTime,
 } from "../services/shipmentService.js";
+import { getCatalog } from "../services/catalogService.js";
+import { USE_MOCK } from "../services/http.js";
+import { DEMO_HOURS_PER_TICK } from "../services/mockBackend.js";
 import StatsBar from "../components/StatsBar.jsx";
 import ShipmentTable from "../components/ShipmentTable.jsx";
 import ShipmentMap from "../components/ShipmentMap.jsx";
 import ShipmentDetail from "../components/ShipmentDetail.jsx";
 import NewShipmentForm from "../components/NewShipmentForm.jsx";
-import useHeadquarters from "../hooks/useHeadquarters.js";
 
 const POLL_MS = 3000;
+// GET /api/shipments every 3 seconds. The time is read in the same step, so
+// "due in 4 h" is worked out against the moment the data arrived.
+const loadShipments = async () => ({ list: await getShipments(), now: currentTime() });
+const select = (id) => { window.location.hash = `#/tracker/${id}`; };
 
-export default function Dashboard() {
-  const [shipments, setShipments] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const hq = useHeadquarters();
+export default function Dashboard({ focusId }) {
+  const ships = usePolling(loadShipments, POLL_MS);
+  const catalog = usePolling(getCatalog, 30000); // cached after the first success
+  const [message, setMessage] = useState(null); // { kind: "error" | "success", text }
+  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const shipments = ships.data?.list ?? [];
+  const now = ships.data?.now ?? 0;
+  const selected = shipments.find((s) => s.id === focusId);
+
+  // Runs a create/update/cancel call, shows the result, then refreshes the list.
+  const act = async (fn, success) => {
+    setBusy(true);
+    setMessage(null);
     try {
-      setShipments(await getShipments());
-      setError(null);
+      const result = await fn();
+      if (success) setMessage({ kind: "success", text: success(result) });
+      ships.reload();
+      return result;
     } catch (e) {
-      setError("Can't reach the server. Check that the backend is running and VITE_API_URL is correct.");
+      setMessage({ kind: "error", text: e.message });
+      return null;
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  }, []);
-
-  // Live updates without refreshing: poll every few seconds.
-  useEffect(() => {
-    if (!hq) return;
-    setHeadquarters(hq);
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [hq, load]);
+  };
 
   const handleCreate = async (data) => {
-    try {
-      const created = await createShipment(data);
-      await load();
-      if (created?.id != null) setSelectedId(created.id);
-    } catch {
-      setError("Couldn't create the shipment. Try again.");
-    }
+    const created = await act(() => createShipment(data), (s) => `Shipment ${s.trackingNumber} created.`);
+    if (created) select(created.id);
+  };
+  const handleStatus = (id, status) => act(() => updateShipmentStatus(id, status));
+  const handleCancel = async (s) => {
+    if (!window.confirm(`Cancel shipment ${s.trackingNumber}? This cannot be undone.`)) return;
+    const done = await act(() => cancelShipment(s.id).then(() => true), () => `Shipment ${s.trackingNumber} cancelled.`);
+    if (done) window.location.hash = "#/tracker";
   };
 
-  const handleStatus = async (id, status) => {
-    try {
-      await updateShipmentStatus(id, status);
-      await load();
-    } catch {
-      setError("Couldn't update the status. Try again.");
-    }
-  };
-
-  const selected = shipments.find((s) => s.id === selectedId);
-
-  if (!hq) {
-    return (
-      <div>
-        <p className="empty">Finding your location. Allow location access when your browser asks.</p>
-      </div>
-    );
-  }
+  // The backend's "Insufficient stock for product 2" becomes a readable message.
+  const products = catalog.data?.products ?? [];
+  const text = message?.text?.replace(/Insufficient stock for product (\d+)/, (_, id) =>
+    `Not enough ${products.find((p) => p.id === Number(id))?.name ?? "stock"} in stock for this shipment`);
 
   return (
     <div>
-      <header>
+      <div className="page-head">
         <div>
-          <h1>Dunder Mifflin Shipment Tracker</h1>
-          <p>Shipments leaving your HQ, tracked live</p>
+          <h1>Shipment Tracker</h1>
+          <p>Every shipment in and out of our warehouses</p>
         </div>
         <span className="live">
-          <i /> {isMockMode ? "Demo data" : "Live"}, refreshing every {POLL_MS / 1000}s
+          <i /> Refreshing every {POLL_MS / 1000}s{USE_MOCK && ` · demo time runs ${DEMO_HOURS_PER_TICK / (POLL_MS / 1000)} hour per second`}
         </span>
-      </header>
+      </div>
 
-      {hq.source === "default" && (
-        <div className="notice">
-          Location access was blocked, so HQ is set to a default point in Bengaluru. Allow location for this site and reload to use where you are now.
-        </div>
-      )}
-      {error && <div className="error">{error}</div>}
+      {ships.error && <div className="error">{ships.error}</div>}
+      {catalog.error && !ships.error && <div className="error">{catalog.error}</div>}
+      {message && <div className={message.kind === "error" ? "error" : "success"} role="status">{text}</div>}
 
       <StatsBar shipments={shipments} />
 
-      <main>
+      <div className="tracker-grid">
         <section className="panel side">
           <h2>Shipments</h2>
-          {loading ? (
+          {ships.loading ? (
             <p className="empty">Loading shipments...</p>
           ) : (
-            <ShipmentTable
-              shipments={shipments}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-            />
+            <ShipmentTable shipments={shipments} selectedId={focusId} onSelect={select} />
           )}
           <h2>Details</h2>
-          <ShipmentDetail shipment={selected} onStatusChange={handleStatus} />
+          <ShipmentDetail shipment={selected} now={now} busy={busy} onStatusChange={handleStatus} onCancel={handleCancel} />
           <h2>New shipment</h2>
-          <NewShipmentForm onCreate={handleCreate} />
+          <NewShipmentForm catalog={catalog.data} busy={busy} onCreate={handleCreate} />
         </section>
 
         <section className="panel mapbox">
-          <ShipmentMap
-            hq={hq}
-            shipments={shipments}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          <ShipmentMap catalog={catalog.data} shipments={shipments} selectedId={focusId} onSelect={select} />
         </section>
-      </main>
+      </div>
     </div>
   );
 }

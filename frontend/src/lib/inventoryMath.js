@@ -1,3 +1,5 @@
+import { riskOf } from "../config/riskConfig.js";
+
 // All inventory calculations live here so the rules are easy to read and change.
 // The backend only needs to send raw numbers (onHand, dailyUse, leadTimeDays, inbound).
 // Everything else (days of cover, stockout date, risk, recommendation) is derived below.
@@ -52,7 +54,8 @@ export function enrich(item) {
   const position = item.onHand + inboundQty;
 
   let risk = "OK";
-  if (stockoutDay !== null && stockoutDay <= item.leadTimeDays) risk = "CRITICAL";
+  if (!(item.dailyUse > 0)) risk = "NO_DATA"; // no usage recorded yet, so nothing to forecast
+  else if (stockoutDay !== null && stockoutDay <= item.leadTimeDays) risk = "CRITICAL";
   else if (position <= reorderPoint) risk = "HIGH";
 
   return {
@@ -69,7 +72,7 @@ export function enrich(item) {
 
 /** Restock advice for an enriched item that needs action, or null if none is needed. */
 export function recommend(item) {
-  if (item.risk === "OK") return null;
+  if (item.risk !== "CRITICAL" && item.risk !== "HIGH") return null;
   const target = item.dailyUse * (item.leadTimeDays + TARGET_DAYS);
   const gap = Math.max(target - (item.onHand + item.inboundQty), item.dailyUse * 3);
   const quantity = Math.ceil(gap / PACK_SIZE) * PACK_SIZE;
@@ -81,9 +84,20 @@ export function recommend(item) {
   return { quantity, expedite, etaDays, lateByDays };
 }
 
-const bySeverity = (a, b) => {
-  const order = { CRITICAL: 0, HIGH: 1, OK: 2 };
-  return order[a.risk] - order[b.risk] || a.daysOfCover - b.daysOfCover;
-};
+const bySeverity = (a, b) => riskOf(a.risk).order - riskOf(b.risk).order || (a.daysOfCover - b.daysOfCover || 0);
 
 export const prepare = (rawItems) => rawItems.map(enrich).sort(bySeverity);
+
+export const DELAY_DAYS = 2; // extra lead time while a supplier delivery is late
+
+/**
+ * Links Checkpoint 1 to Checkpoint 2: if a restock (INBOUND) shipment from a
+ * supplier is delayed on the Tracker, every supplier lead time is extended by
+ * DELAY_DAYS before the forecast runs.
+ */
+export function forecast(rawItems, shipments) {
+  const delayedInbound = shipments.filter((s) => s.type === "INBOUND" && s.status === "DELAYED");
+  const extra = delayedInbound.length > 0 ? DELAY_DAYS : 0;
+  const items = prepare(rawItems.map((i) => ({ ...i, leadTimeDays: i.leadTimeDays + extra })));
+  return { items, delayedInbound };
+}

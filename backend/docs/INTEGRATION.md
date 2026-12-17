@@ -124,21 +124,14 @@ If sourceId/destinationId are omitted for restock, the backend looks up location
 
 ## 5. Frontend wiring
 
-The most recent frontend inspected in GitHub uses `frontend/frontend/src/services/shipmentService.js` and `inventoryService.js`; older `frontend/src/api.js` is a separate version. Confirm which frontend folder your team is actually running.
+Done in Checkpoint 2: the frontend in `frontend/src` calls this API through `services/http.js`. Set `frontend/.env` to
 
-For the newer frontend set its .env (beside the correct package.json):
 ```dotenv
 VITE_USE_MOCK=false
 VITE_API_URL=http://localhost:8080/api
 ```
 
-Restart Vite after editing. If using the older frontend version, its API_URL expects a URL **without** /api because it appends /api itself; old status labels differ. Do not mix the two configurations.
-
-The newer shipment adapter already reads id, trackingNumber, origin, destination, status, lat, lng, destLat, destLng, updatedAt, path. These are exactly the JSON keys returned. Server stores UTC timestamps and sends ISO dates. Inventory adapter reads id, sku, name, unit, onHand, dailyUse, leadTimeDays, inbound[{quantity, etaDays}]; all are supplied by the backend.
-
-Important mismatch: the newer form currently sends only `{origin:"HQ", destination:"Mysuru"}`. Real shipment creation needs sourceId, destinationId, productId and quantity. Add dropdowns/quantity to NewShipmentForm and send those fields. Do not silently invent your real warehouse from the browser GPS; it is only a demo HQ marker.
-
-The dashboard already polls every 3 seconds. No SSE/WebSocket dependency is necessary for this version. Call the location endpoint from a consenting GPS device or simulation to persist new locations; polling by itself does not move shipments.
+and restart Vite. The new shipment form sends `sourceId`, `destinationId`, `productId`, `quantity` and `expectedDeliveryAt`, so the demo compatibility switch below is no longer needed. Restock sends the first SUPPLIER and first WAREHOUSE location IDs. Migration 007 adds a supplier and starting stock when they are missing. The endpoints used, and how often, are listed in the main README.
 
 ## 6. Optional demo compatibility
 

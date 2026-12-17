@@ -42,9 +42,9 @@ export default function InventoryTable({ items, selectedId, onSelect }) {
                   <span className="muted">None</span>
                 ) : (
                   i.inbound.map((b, n) => (
-                    <span key={n} className="inb">
+                    <a key={n} className="inb" href={`#/tracker/${b.shipmentId}`} onClick={(e) => e.stopPropagation()}>
                       +{fmt(b.quantity)} in {b.etaDays}d
-                    </span>
+                    </a>
                   ))
                 )}
               </td>
