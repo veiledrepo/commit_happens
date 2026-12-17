@@ -1,0 +1,12 @@
+databaseChangeLog:
+  # Order matters: parent tables first, then tables that reference them.
+  - include:
+      file: db/changelog/changes/001-create-locations.yaml
+  - include:
+      file: db/changelog/changes/002-create-products.yaml
+  - include:
+      file: db/changelog/changes/003-create-shipments.yaml
+  - include:
+      file: db/changelog/changes/004-create-shipment-tracking.yaml
+  - include:
+      file: db/changelog/changes/005-seed-sample-data.yaml
