@@ -22,6 +22,21 @@ class StockServiceTest {
         verify(repo).save(inventory);
     }
 
+    @Test void dateOnlyPurchaseOrderIsDueAtEndOfItsDate() {
+        InventoryRepository repo=mock(InventoryRepository.class);
+        CatalogService catalog=mock(CatalogService.class);
+        ShipmentRepository shipments=mock(ShipmentRepository.class);
+        PurchaseOrderRepository pos=mock(PurchaseOrderRepository.class);
+        Product product=new Product(); product.setId(1L); product.setName("Paper"); product.setSku("PAP");
+        when(catalog.requireProduct(1L)).thenReturn(product);
+        when(repo.findById(1L)).thenReturn(Optional.of(CatalogService.emptyInventory(1L)));
+        PurchaseOrder po=new PurchaseOrder(); po.setProductId(1L); po.setQuantity(20); po.setReceivedQuantity(0);
+        var date=java.time.LocalDate.of(2030, 1, 1); po.setExpectedDate(date);
+        when(pos.findByStatusIn(anyCollection())).thenReturn(java.util.List.of(po));
+        StockService service=new StockService(repo,mock(ProductRepository.class),shipments,catalog,mock(StockMovementRepository.class),pos);
+        assertEquals(UtcTime.instant(date.atTime(23,59,59)),service.get(1L).inbound().get(0).expectedDeliveryAt());
+    }
+
     @Test void staleProductFormCannotOverwriteStock() {
         InventoryRepository repo=mock(InventoryRepository.class);
         ProductRepository products=mock(ProductRepository.class);
