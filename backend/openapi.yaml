@@ -2307,6 +2307,7 @@ components:
           exclusiveMinimum: true
         expedite:
           type: boolean
+          default: false
         sourceId:
           type: integer
           format: int64

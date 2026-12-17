@@ -7,7 +7,7 @@ import org.springframework.web.servlet.config.annotation.*;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
     private final String[] allowedOrigins;
-    public CorsConfig(@Value("${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}") String origins) {
+    public CorsConfig(@Value("${app.cors.origins:http://localhost:5173,http://127.0.0.1:5173}") String origins) {
         this.allowedOrigins = java.util.Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new);
     }
     @Override public void addCorsMappings(CorsRegistry registry) {

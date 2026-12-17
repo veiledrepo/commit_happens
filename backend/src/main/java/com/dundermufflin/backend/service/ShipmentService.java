@@ -33,11 +33,11 @@ public class ShipmentService {
         LocationRepository locations, ProductRepository products, CatalogService catalog, StockService stock,
         CustomerOrderRepository orders, PurchaseOrderRepository purchaseOrders,
         ShipmentStatusHistoryRepository statusHistory, FleetService fleet,
-        @Value("${APP_DEMO_COMPATIBILITY:false}") boolean demoCompatibility,
-        @Value("${APP_WAREHOUSE_NAME:Bengaluru Warehouse}") String defaultWarehouse,
-        @Value("${APP_SUPPLIER_NAME:Demo Paper Supplier}") String defaultSupplier,
-        @Value("${APP_DEMO_PRODUCT_SKU:PAP-A4-001}") String demoProductSku,
-        @Value("${APP_DEMO_QUANTITY:1}") int demoQuantity) {
+        @Value("${app.demo.compatibility:false}") boolean demoCompatibility,
+        @Value("${app.warehouse.name:Bengaluru Warehouse}") String defaultWarehouse,
+        @Value("${app.supplier.name:Demo Paper Supplier}") String defaultSupplier,
+        @Value("${app.demo.product-sku:PAP-A4-001}") String demoProductSku,
+        @Value("${app.demo.quantity:1}") int demoQuantity) {
         this.shipments=shipments; this.tracking=tracking; this.locations=locations; this.products=products;
         this.catalog=catalog; this.stock=stock; this.demoCompatibility=demoCompatibility;
         this.orders=orders; this.purchaseOrders=purchaseOrders; this.statusHistory=statusHistory; this.fleet=fleet;
