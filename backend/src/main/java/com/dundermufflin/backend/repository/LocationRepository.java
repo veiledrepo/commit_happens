@@ -7,4 +7,5 @@ import java.util.*;
 public interface LocationRepository extends JpaRepository<Location, Long> {
     Optional<Location> findFirstByNameIgnoreCaseOrderByIdAsc(String name);
     List<Location> findByTypeIgnoreCaseOrderByIdAsc(String type);
+    List<Location> findByActiveTrueOrderByIdAsc();
 }
