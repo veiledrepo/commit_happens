@@ -1,0 +1,99 @@
+/* Design system tokens + overrides (loaded after index.css so it wins).
+   Components use semantic variables only. Change colours here, nowhere else. */
+:root {
+  --color-bg: #F8FAFC; --color-sidebar: #FFFFFF; --color-surface: #FFFFFF; --color-elevated: #F1F5F9;
+  --color-primary: #4F46E5; --color-on-primary: #FFFFFF;
+  --color-text: #0F172A; --color-text-2: #64748B; --color-border: #E2E8F0;
+  --color-success: #16A34A; --color-warning: #D97706; --color-danger: #DC2626; --color-ai: #7C3AED;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sidebar-w: 240px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --radius-card: 12px; --radius-ctl: 8px;
+  /* legacy names used by older CSS */
+  --bg: var(--color-bg); --panel: var(--color-surface); --ink: var(--color-text); --muted: var(--color-text-2);
+  --line: var(--color-border); --accent: var(--color-primary); --radius: var(--radius-card);
+}
+[data-theme="dark"] {
+  --color-bg: #0B1120; --color-sidebar: #0F172A; --color-surface: #131C2E; --color-elevated: #1E293B;
+  --color-primary: #22D3EE; --color-on-primary: #0B1120;
+  --color-text: #F8FAFC; --color-text-2: #94A3B8; --color-border: #29364A;
+  --color-success: #34D399; --color-warning: #FBBF24; --color-danger: #FB7185; --color-ai: #A78BFA;
+  color-scheme: dark;
+}
+:root { --tint: 14%; }
+body { font-family: var(--font); background: var(--color-bg); color: var(--color-text); }
+input, select, textarea, button { font-family: var(--font); }
+
+/* Type scale: title 24/600, section 16/600, body 14/400, caption 12, KPI 30/600 */
+h1, .page-head h1, .hero h1 { font-size: 24px; font-weight: 600; }
+h2, h3, .panel h2, .side h2, .modal h2, .detail-head h3, .chart-head h3 { font-size: 16px; font-weight: 600; }
+body, .dt, table, button, .button, input, select, textarea, .side-link { font-size: 14px; }
+.topbar, .site-footer, .muted, .legend, .pager, .toast, .tip, dl, .modal label, .new-form label, .error, .success, .notice, .empty, .live, .dt th { font-size: 13px; }
+.badge, .pill, .sub, .nav-group small, .stat span, .logo, .avatar { font-size: 12px; }
+.stat strong { font-size: 30px; font-weight: 600; }
+
+/* Layout: page padding 24, gap 16, card padding 20 / radius 12, controls radius 8 */
+.main-col .content { padding: var(--sp-5); }
+.panel, .stat, .modal, .tip { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: none; }
+.panel { padding: 20px; margin-bottom: var(--sp-4); } .panel .panel { margin-bottom: 0; }
+.stat { padding: 20px; }
+.kpi-grid, .dash-grid { gap: var(--sp-4); }
+button, .button, input, select, textarea { border-radius: var(--radius-ctl); }
+input, select, textarea { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
+input:disabled { background: var(--color-elevated); color: var(--color-text-2); }
+button { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
+button:hover, .stat-link:hover, .attention a:hover, .dt tr:hover td, tbody tr:hover { background: var(--color-elevated); }
+button.primary, .button.primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+button.primary:hover { background: color-mix(in srgb, var(--color-primary) 88%, black); }
+button.danger { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
+button.danger:hover { background: color-mix(in srgb, var(--color-danger) var(--tint), transparent); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.icon-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+button.primary svg { vertical-align: -3px; }
+
+/* Tables */
+th, .dt th { background: var(--color-elevated); color: var(--color-text-2); }
+td, .dt td { border-bottom: 1px solid var(--color-border); }
+tbody tr.selected { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
+
+/* Status messages and badges */
+.error, .success, .notice { color: var(--color-text); }
+.error { background: color-mix(in srgb, var(--color-danger) var(--tint), transparent); border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
+.success { background: color-mix(in srgb, var(--color-success) var(--tint), transparent); border-color: color-mix(in srgb, var(--color-success) 40%, transparent); }
+.notice { background: color-mix(in srgb, var(--color-warning) var(--tint), transparent); border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); }
+.error-text { color: var(--color-danger); }
+.badge { background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.pill { background: var(--color-elevated); color: var(--color-text-2); }
+.pill.ok { background: color-mix(in srgb, var(--color-success) var(--tint), transparent); color: var(--color-success); }
+.pill.bad { background: color-mix(in srgb, var(--color-danger) var(--tint), transparent); color: var(--color-danger); }
+.toast { color: var(--color-on-primary); } .toast.success { background: var(--color-success); } .toast.error { background: var(--color-danger); }
+.modal-back { background: rgba(2, 6, 23, .55); }
+.row-warn td:first-child { box-shadow: inset 3px 0 var(--color-warning); } .row-bad td:first-child { box-shadow: inset 3px 0 var(--color-danger); }
+
+/* Shell: sidebar (240 / 72), top bar, footer */
+.app-shell { grid-template-columns: var(--sidebar-w) 1fr; }
+.app-shell.collapsed { --sidebar-w: 72px; }
+.sidebar { background: var(--color-sidebar); color: var(--color-text-2); border-right: 1px solid var(--color-border); padding: var(--sp-4) var(--sp-3); gap: var(--sp-3); overflow-y: auto; }
+.sidebar .brand { color: var(--color-text); font-size: 16px; font-weight: 600; }
+.nav-group small { color: var(--color-text-2); letter-spacing: .06em; }
+.side-link { display: flex; align-items: center; gap: var(--sp-3); color: var(--color-text-2); border-radius: var(--radius-ctl); padding: 8px 12px; border: 0; background: none; font-weight: 500; width: 100%; text-align: left; cursor: pointer; }
+.side-link:hover { background: var(--color-elevated); color: var(--color-text); }
+.side-link.active { background: color-mix(in srgb, var(--color-primary) 14%, transparent); color: var(--color-primary); }
+.side-toggle { margin-top: auto; }
+.logo { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; flex: none; }
+.avatar { background: var(--color-primary); color: var(--color-on-primary); }
+.collapsed .label { display: none; }
+.collapsed .side-link { justify-content: center; padding: 10px 0; }
+.collapsed .sidebar .brand { justify-content: center; padding: 4px 0 10px; }
+.topbar, .site-footer { background: var(--color-surface); border-color: var(--color-border); }
+.crumbs strong { color: var(--color-text); } .crumbs i { color: var(--color-border); }
+.site-footer a { color: var(--color-primary); }
+.hero { background: var(--color-primary); color: var(--color-on-primary); }
+.hero .button.primary { background: var(--color-on-primary); color: var(--color-primary); border-color: var(--color-on-primary); }
+.hero .button:not(.primary) { color: var(--color-on-primary); border-color: var(--color-on-primary); background: transparent; }
+@media (max-width: 800px) { .app-shell, .app-shell.collapsed { grid-template-columns: 1fr; } .sidebar { border-right: 0; border-bottom: 1px solid var(--color-border); } .collapsed .label { display: initial; } .side-toggle { display: none; } }
+
+/* Charts and map follow the theme */
+.recharts-text { fill: var(--color-text-2); } .recharts-cartesian-grid line { stroke: var(--color-border); }
+.recharts-default-tooltip { background: var(--color-surface) !important; border-color: var(--color-border) !important; color: var(--color-text); }
+[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
+[data-theme="dark"] .leaflet-popup-content-wrapper, [data-theme="dark"] .leaflet-popup-tip { background: var(--color-surface); color: var(--color-text); }

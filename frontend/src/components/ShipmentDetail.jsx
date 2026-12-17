@@ -32,7 +32,11 @@ export default function ShipmentDetail({ shipment: s, now, busy, onStatusChange,
         <dd>{fromNow(s.updatedAt, now)}</dd>
         <dt>Position</dt>
         <dd>{Number(s.lat).toFixed(3)}, {Number(s.lng).toFixed(3)}</dd>
+        {!delivered && (<><dt>Route</dt><dd>{s.routed ? "Road route" : "Straight line (no road data)"}</dd></>)}
+        {!delivered && s.heading != null && (<><dt>Heading</dt><dd>{s.heading}° · {s.paused ? "stopped" : `${s.speedKmh} km/h`}</dd></>)}
       </dl>
+      {s.paused && !delivered && <p className="notice">Stopped: {s.paused}.</p>}
+      {s.note && !delivered && <p className="notice">{s.note}</p>}
       {overdue && <p className="muted">Past its expected delivery time, so it stays marked as delayed until it is delivered.</p>}
       {s.type === "INBOUND" && !delivered && <p className="muted">Restock: its stock is added to inventory when it is delivered.</p>}
       {!delivered && (

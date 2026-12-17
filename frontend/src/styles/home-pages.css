@@ -1,0 +1,64 @@
+.site { min-height: 100vh; display: flex; flex-direction: column; }
+.bar { max-width: 1400px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.site-header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1100; }
+.site-header .bar { min-height: 60px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; margin-right: auto; }
+.logo { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 0.8rem; letter-spacing: 0.02em; }
+nav { display: flex; gap: 4px; }
+.nav { padding: 18px 12px 15px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.95rem; border-bottom: 3px solid transparent; }
+.nav:hover { color: var(--ink); }
+.nav.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pill { font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef2f6; color: var(--muted); white-space: nowrap; }
+.pill.ok { background: #e6f4ea; color: #2f855a; }
+.pill.bad { background: #fdecea; color: #8a1c10; }
+.content { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 20px; }
+.site-footer { border-top: 1px solid var(--line); background: #fff; font-size: 0.85rem; color: var(--muted); }
+.site-footer .bar { min-height: 52px; justify-content: space-between; }
+a { color: var(--accent); }
+
+/* ---- Home page ---- */
+.hero { background: var(--accent); color: #fff; border-radius: var(--radius); padding: 28px 28px 24px; margin-bottom: 16px; }
+.hero h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+.hero p { margin: 6px 0 18px; opacity: 0.9; max-width: 60ch; }
+.button { display: inline-block; font-weight: 600; font-size: 0.9rem; padding: 8px 14px; border-radius: 8px; text-decoration: none; background: #fff; color: var(--accent); border: 1px solid #fff; }
+.hero .button.primary { background: #fff; color: var(--accent); }
+.hero .button:not(.primary) { background: transparent; color: #fff; }
+.button:hover { opacity: 0.9; }
+.stat-link { text-decoration: none; color: var(--ink); }
+.stat-link:hover { background: #f5f8fb; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+.panel h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 10px; }
+.attention { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.attention a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
+.attention a:hover { background: #f5f8fb; }
+.attention .badge { min-width: 92px; padding-top: 2px; }
+.track-form { display: flex; gap: 8px; }
+.track-form input, .new-form input:not(:disabled) { flex: 1; font: inherit; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.hint { margin-top: 8px; }
+.track-result { margin-top: 12px; display: grid; gap: 4px; }
+.error-text { color: #8a1c10; font-size: 0.9rem; margin-top: 8px; }
+
+/* ---- Messages and small parts ---- */
+.success { background: #e6f4ea; border: 1px solid #b7dfc3; color: #1e5631; padding: 10px 14px; border-radius: var(--radius); margin-bottom: 16px; font-size: 0.9rem; }
+.notice a, .success a, .error a { font-weight: 600; }
+button.danger { color: #8a1c10; border-color: #f3b8b1; }
+button.danger:hover { background: #fdecea; }
+.late { color: #c2410c; }
+.type-INBOUND { color: var(--accent); font-weight: 600; }
+.row2 { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+.detail .muted { margin-bottom: 8px; }
+.pin span.place { width: 30px; height: 30px; display: grid; place-items: center; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 8px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.pin span.hq { background: #14202b; }
+.pin span.warehouse { background: #5b6b7a; }
+.pin span.supplier { background: #0f4c81; }
+a.inb { text-decoration: none; }
+a.inb:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .home-grid { grid-template-columns: 1fr; }
+  .site-header { position: static; }
+  .nav { padding: 10px; }
+  .row2 { grid-template-columns: 1fr; }
+}
+

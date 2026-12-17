@@ -4,58 +4,20 @@
 // the same way in demo mode and with the real API.
 import { forecastDailyUse } from "../predict.js";
 import { ApiError } from "./http.js";
+import { bearing, pointAt } from "../lib/geo.js";
+import { getRoadRoute } from "./routeService.js";
+import { LOCATIONS, PRODUCTS, STOCK, SEED } from "./mock/seedData.js";
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 const TICK_MS = 3000;
 export const DEMO_HOURS_PER_TICK = 3; // demo time runs 1 hour per real second
 const RUSH_FACTOR = 2;
-
-// Same first four locations as the seed migration 005, supplier as in 007.
-const LOCATIONS = [
-  { id: 1, name: "Bengaluru Warehouse", type: "WAREHOUSE", address: "Peenya Industrial Area, Bengaluru", latitude: 12.9716, longitude: 77.5946 },
-  { id: 2, name: "Mysuru Store", type: "STORE", address: "Mysuru, Karnataka", latitude: 12.2958, longitude: 76.6394 },
-  { id: 3, name: "Hubballi Distribution Center", type: "DISTRIBUTION_CENTER", address: "Hubballi, Karnataka", latitude: 15.3647, longitude: 75.124 },
-  { id: 4, name: "Chennai Warehouse", type: "WAREHOUSE", address: "Chennai, Tamil Nadu", latitude: 13.0827, longitude: 80.2707 },
-  { id: 5, name: "Demo Paper Supplier", type: "SUPPLIER", address: "Pune, Maharashtra", latitude: 18.5204, longitude: 73.8567 },
-  { id: 6, name: "Mangaluru Store", type: "STORE", address: "Mangaluru, Karnataka", latitude: 12.9141, longitude: 74.856 },
-  { id: 7, name: "Hyderabad Store", type: "STORE", address: "Hyderabad, Telangana", latitude: 17.385, longitude: 78.4867 },
-  { id: 8, name: "Kochi Store", type: "STORE", address: "Kochi, Kerala", latitude: 9.9312, longitude: 76.2673 },
-];
-
-const PRODUCTS = [
-  { id: 1, name: "A4 Paper Ream", sku: "PAP-A4-001", unit: "reams" },
-  { id: 2, name: "Printer Toner", sku: "TON-BLK-002", unit: "boxes" },
-  { id: 3, name: "Legal Pads", sku: "LGL-PAD-003", unit: "packs" },
-  { id: 4, name: "Cardstock", sku: "CRD-STK-004", unit: "packs" },
-  { id: 5, name: "Envelopes", sku: "ENV-STD-005", unit: "boxes" },
-  { id: 6, name: "Letter Paper", sku: "LTR-PAP-006", unit: "reams" },
-  { id: 7, name: "Glossy Photo Paper", sku: "PHO-GLS-007", unit: "packs" },
-  { id: 8, name: "Sticky Notes", sku: "STK-NTS-008", unit: "packs" },
-];
-
-// Last 7 days of use, oldest first. predict.js turns this into daily use.
-const week = (base) => [0.88, 0.93, 0.9, 1.0, 0.98, 1.05, 1.04].map((f) => Math.round(base * f));
-const STOCK = [
-  { productId: 1, onHand: 220, leadTimeDays: 4, history: week(55) },
-  { productId: 2, onHand: 30, leadTimeDays: 6, history: week(6) },
-  { productId: 3, onHand: 230, leadTimeDays: 6, history: week(30) },
-  { productId: 4, onHand: 300, leadTimeDays: 7, history: week(35) },
-  { productId: 5, onHand: 1200, leadTimeDays: 5, history: week(60) },
-  { productId: 6, onHand: 260, leadTimeDays: 7, history: week(14) },
-  { productId: 7, onHand: 400, leadTimeDays: 5, history: week(40) },
-  { productId: 8, onHand: 900, leadTimeDays: 3, history: week(25) },
-];
-
-// [type, from, to, product, quantity, left how many hours ago, due in how many hours, status]
-const SEED = [
-  ["OUTBOUND", 1, 2, 1, 40, 10, 14, "IN_TRANSIT"],
-  ["OUTBOUND", 1, 3, 2, 5, 6, 30, "IN_TRANSIT"],
-  ["OUTBOUND", 1, 6, 3, 60, 20, 10, "DELAYED"],
-  ["TRANSFER", 1, 4, 4, 50, 2, 22, "IN_TRANSIT"],
-  ["INBOUND", 5, 1, 1, 500, 24, 120, "IN_TRANSIT"],
-  ["INBOUND", 5, 1, 7, 300, 48, 72, "IN_TRANSIT"],
-];
+// Simulation extras (road routes, random stops) run only in the browser, so Node tests stay predictable.
+const SIM_EXTRAS = typeof window !== "undefined";
+const PAUSE_CHANCE = 0.04; // per tick, per moving shipment
+const PAUSE_REASONS = ["Weigh station stop", "Traffic delay"];
+const STALL_TICKS = 5; // this many paused ticks in total marks the shipment delayed (detour alert)
 
 let state = null;
 let timer = null;
@@ -88,8 +50,15 @@ function adjust(productId, delta) {
 }
 
 function place(s) {
+  if (s.route) { // follow the real road
+    const p = pointAt(s.route, s.progress * s.route.total);
+    s.lat = p.lat; s.lng = p.lng; s.heading = p.heading;
+    s.path = [...s.route.pts.slice(0, p.index + 1), [p.lat, p.lng]];
+    return;
+  }
   const a = location(s.sourceId);
   const b = location(s.destinationId);
+  s.heading = bearing([a.latitude, a.longitude], [b.latitude, b.longitude]);
   s.lat = a.latitude + (b.latitude - a.latitude) * s.progress;
   s.lng = a.longitude + (b.longitude - a.longitude) * s.progress;
   s.path.push([s.lat, s.lng]);
@@ -118,6 +87,9 @@ function addShipment({ type, sourceId, destinationId, productId, quantity, eta, 
     lat: src.latitude, lng: src.longitude, path: [[src.latitude, src.longitude]],
   };
   state.shipments.push(s);
+  getRoadRoute([src.latitude, src.longitude], [location(destinationId).latitude, location(destinationId).longitude]).then((route) => {
+    if (route && state.shipments.includes(s)) { s.route = route; if (s.status !== "DELIVERED") place(s); }
+  });
   return s;
 }
 
@@ -137,6 +109,17 @@ function tick() {
   state.now += DEMO_HOURS_PER_TICK * HOUR;
   for (const s of state.shipments) {
     if (s.status === "DELIVERED") continue;
+    if (SIM_EXTRAS && s.pause) { // stopped: no movement this tick
+      s.pausedTotal = (s.pausedTotal ?? 0) + 1;
+      if (--s.pause.left <= 0) s.pause = null;
+      if (s.pausedTotal >= STALL_TICKS && s.status === "IN_TRANSIT") { s.status = "DELAYED"; s.note = "Stalled for a long time. Consider a detour."; }
+      s.updatedAt = state.now;
+      continue;
+    }
+    if (SIM_EXTRAS && s.status === "IN_TRANSIT" && s.progress > 0.05 && s.progress < 0.95 && Math.random() < PAUSE_CHANCE) {
+      s.pause = { left: 2 + Math.floor(Math.random() * 3), reason: PAUSE_REASONS[Math.floor(Math.random() * PAUSE_REASONS.length)] };
+      continue;
+    }
     const travel = Math.max(HOUR, (s.eta ?? s.createdAt + 2 * DAY) - s.createdAt);
     const speed = s.status === "DELAYED" ? 0.25 : 1;
     s.progress = Math.min(1, s.progress + (speed * DEMO_HOURS_PER_TICK * HOUR) / travel);
@@ -168,8 +151,15 @@ function dto(s) {
     productId: s.productId, productName: product(s.productId).name, quantity: s.quantity,
     createdAt: iso(s.createdAt), expectedDeliveryAt: iso(s.eta), deliveredAt: iso(s.deliveredAt),
     delayed, customer: dest.name, simulated: true,
+    routed: Boolean(s.route), plan: s.route ? sample(s.route.pts) : [],
+    heading: s.heading == null ? null : Math.round(s.heading), paused: s.pause?.reason ?? null, note: s.note ?? null,
+    speedKmh: s.route && !s.pause && s.status !== "DELIVERED"
+      ? Math.round((s.route.total / 1000 / Math.max(1, ((s.eta ?? s.createdAt + 2 * DAY) - s.createdAt) / HOUR)) * (s.status === "DELAYED" ? 0.25 : 1)) : 0,
   };
 }
+
+// Keeps the planned road line light for the browser (about 150 points).
+const sample = (pts) => (pts.length <= 150 ? pts : pts.filter((_, i) => i % Math.ceil(pts.length / 150) === 0 || i === pts.length - 1));
 
 const leadTime = (productId) => state.stock.get(productId).leadTimeDays;
 
@@ -223,7 +213,7 @@ export async function setStatus(id, next) {
   }
   if (s.status === next) return dto(s);
   if (next === "DELIVERED") deliver(s);
-  else { s.status = next; s.updatedAt = state.now; }
+  else { s.status = next; s.updatedAt = state.now; if (next === "IN_TRANSIT") { s.note = null; s.pausedTotal = 0; } }
   return dto(s);
 }
 
