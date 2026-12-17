@@ -1,44 +1,49 @@
 import StatusBadge from "./StatusBadge.jsx";
+import { TYPE } from "../config/statusConfig.js";
+import { fromNow, isOverdue } from "../lib/format.js";
 
-export default function ShipmentDetail({ shipment, onStatusChange }) {
-  if (!shipment) {
-    return <p className="empty">Select a shipment to see its details.</p>;
+export default function ShipmentDetail({ shipment: s, now, busy, onStatusChange, onCancel }) {
+  if (!s) {
+    return <p className="empty">Select a shipment in the list or on the map to see its details.</p>;
   }
-  const time = shipment.updatedAt
-    ? new Date(shipment.updatedAt).toLocaleTimeString()
-    : "n/a";
+  const overdue = isOverdue(s, now);
+  const delivered = s.status === "DELIVERED";
   return (
     <div className="detail">
       <div className="detail-head">
-        <h3>{shipment.trackingNumber}</h3>
-        <StatusBadge status={shipment.status} />
+        <h3>{s.trackingNumber}</h3>
+        <StatusBadge status={s.status} />
       </div>
       <dl>
+        <dt>Type</dt>
+        <dd>{TYPE[s.type] ?? s.type}</dd>
+        <dt>Load</dt>
+        <dd>{s.quantity} × {s.productName}</dd>
         <dt>From</dt>
-        <dd>{shipment.origin}</dd>
+        <dd>{s.origin}</dd>
         <dt>To</dt>
-        <dd>{shipment.destination}</dd>
-        <dt>Position</dt>
+        <dd>{s.destination}</dd>
+        <dt>{delivered ? "Delivered" : "Expected"}</dt>
         <dd>
-          {Number(shipment.lat).toFixed(3)}, {Number(shipment.lng).toFixed(3)}
+          {delivered ? fromNow(s.deliveredAt, now) : fromNow(s.expectedDeliveryAt, now) ?? "No date set"}
+          {overdue && <strong className="late"> (overdue)</strong>}
         </dd>
         <dt>Last update</dt>
-        <dd>{time}</dd>
+        <dd>{fromNow(s.updatedAt, now)}</dd>
+        <dt>Position</dt>
+        <dd>{Number(s.lat).toFixed(3)}, {Number(s.lng).toFixed(3)}</dd>
       </dl>
-      {shipment.status !== "DELIVERED" && (
+      {overdue && <p className="muted">Past its expected delivery time, so it stays marked as delayed until it is delivered.</p>}
+      {s.type === "INBOUND" && !delivered && <p className="muted">Restock: its stock is added to inventory when it is delivered.</p>}
+      {!delivered && (
         <div className="actions">
-          {shipment.status === "DELAYED" ? (
-            <button onClick={() => onStatusChange(shipment.id, "IN_TRANSIT")}>
-              Resume transit
-            </button>
-          ) : (
-            <button onClick={() => onStatusChange(shipment.id, "DELAYED")}>
-              Mark delayed
-            </button>
-          )}
-          <button onClick={() => onStatusChange(shipment.id, "DELIVERED")}>
-            Mark delivered
-          </button>
+          {s.status === "DELAYED" && !overdue ? (
+            <button disabled={busy} onClick={() => onStatusChange(s.id, "IN_TRANSIT")}>Resume transit</button>
+          ) : s.status !== "DELAYED" ? (
+            <button disabled={busy} onClick={() => onStatusChange(s.id, "DELAYED")}>Mark delayed</button>
+          ) : null}
+          <button disabled={busy} onClick={() => onStatusChange(s.id, "DELIVERED")}>Mark delivered</button>
+          <button disabled={busy} className="danger" onClick={() => onCancel(s)}>Cancel shipment</button>
         </div>
       )}
     </div>

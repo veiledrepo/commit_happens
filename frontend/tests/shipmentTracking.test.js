@@ -1,42 +1,52 @@
+// Run with: npm.cmd test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyMockStatus, advanceMockShipment } from "../src/lib/mockShipmentMovement.js";
+import * as api from "../src/services/mockBackend.js";
 import { mapShipments, showDestination } from "../src/lib/shipmentMapModel.js";
 
-const shipment = (id, status = "IN_TRANSIT") => ({
-  id, status, lat: 12, lng: 77, destLat: 13, destLng: 78,
-  path: [[12, 77]], updatedAt: "initial",
+const byId = async (id) => (await api.listShipments()).find((s) => s.id === id);
+const stockOf = async (productId) => (await api.listInventory()).find((i) => i.id === productId).onHand;
+
+test("manual delivery moves only the chosen shipment to its destination and stops", async () => {
+  await api.resetDemo();
+  const other = await byId(2);
+  const d = await api.setStatus(1, "DELIVERED");
+  assert.equal(d.status, "DELIVERED");
+  assert.deepEqual([d.lat, d.lng], [d.destLat, d.destLng]);
+  assert.deepEqual(d.path.at(-1), [d.destLat, d.destLng]);
+  const after = await byId(2);
+  assert.deepEqual([after.lat, after.lng], [other.lat, other.lng]);
+  assert.deepEqual((await api.setStatus(1, "DELIVERED")).path, d.path); // delivering again changes nothing
+  await assert.rejects(api.setStatus(1, "IN_TRANSIT"), /cannot be reopened/);
 });
 
-test("manual delivery moves only the chosen shipment to its destination and stops", () => {
-  const a = shipment(1);
-  const b = shipment(2, "DELAYED");
-  const result = [a, b].map((s) => s.id === 1 ? applyMockStatus(s, "DELIVERED", "now") : s);
-  assert.deepEqual(result[0], {
-    ...a, status: "DELIVERED", lat: 13, lng: 78, path: [[12, 77], [13, 78]], updatedAt: "now",
-  });
-  assert.equal(result[1], b);
-  assert.equal(advanceMockShipment(result[0]), result[0]);
-  assert.equal(applyMockStatus(result[0], "DELIVERED"), result[0]);
-  assert.equal(applyMockStatus(result[0], "IN_TRANSIT"), result[0]);
+test("automatic arrival records one exact destination point", async () => {
+  await api.resetDemo();
+  for (let i = 0; i < 6; i++) api.advanceDemoClock(); // 18 demo hours; DM-1001 is due in 14
+  const s = await byId(1);
+  assert.equal(s.status, "DELIVERED");
+  assert.deepEqual([s.lat, s.lng], [s.destLat, s.destLng]);
+  assert.equal(s.path.filter(([a, b]) => a === s.destLat && b === s.destLng).length, 1);
 });
 
-test("automatic arrival records one exact destination, even if already there", () => {
-  for (const current of [{lat: 12.95, lng: 77.95}, {lat: 13, lng: 78}]) {
-    const a = { ...shipment(1), ...current, path: [[12, 77], [current.lat, current.lng]] };
-    const result = advanceMockShipment(a, "now");
-    assert.equal(result.status, "DELIVERED");
-    assert.deepEqual(result.path.at(-1), [13, 78]);
-    assert.equal(result.path.filter(([lat, lng]) => lat === 13 && lng === 78).length, 1);
-    assert.equal(advanceMockShipment(result), result);
-  }
+test("an inbound restock adds its stock exactly once", async () => {
+  await api.resetDemo();
+  const before = await stockOf(1);
+  await api.setStatus(5, "DELIVERED"); // DM-1005: 500 A4 reams from the supplier
+  await api.setStatus(5, "DELIVERED");
+  assert.equal(await stockOf(1), before + 500);
+});
+
+test("stock never goes below zero", async () => {
+  await api.resetDemo();
+  const body = { sourceId: 1, destinationId: 2, productId: 2, quantity: 100000, shipmentType: "OUTBOUND" };
+  await assert.rejects(api.createShipment(body), /Insufficient stock/);
 });
 
 test("selected delivered pin is green without recoloring other shipments or overlapping routes", () => {
-  const delivered = applyMockStatus(shipment(1), "DELIVERED");
-  const transit = shipment(2);
-  const delayed = shipment(3, "DELAYED");
-  const [a, b, c] = mapShipments([delivered, transit, delayed], 1);
+  const ship = (id, status) => ({ id, status, lat: 12, lng: 77, destLat: 13, destLng: 78, path: [[12, 77]] });
+  const delivered = { ...ship(1, "DELIVERED"), lat: 13, lng: 78, path: [[12, 77], [13, 78]] };
+  const [a, b, c] = mapShipments([delivered, ship(2, "IN_TRANSIT"), ship(3, "DELAYED")], 1);
   assert.equal(a.color, "#2f855a");
   assert.equal(b.color, "#1d6fd8");
   assert.equal(c.color, "#c2410c");
@@ -44,7 +54,7 @@ test("selected delivered pin is green without recoloring other shipments or over
   assert.deepEqual(b.route, []);
   assert.deepEqual(c.route, []);
   assert.equal(showDestination(delivered), false);
-  assert.equal(showDestination(transit), true);
+  assert.equal(showDestination(ship(2, "IN_TRANSIT")), true);
   assert.equal(showDestination({ ...delivered, lat: 12 }), true);
   assert.equal(showDestination(null), false);
 });

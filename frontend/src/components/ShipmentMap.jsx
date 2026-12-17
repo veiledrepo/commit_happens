@@ -1,15 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import L from "leaflet";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Polyline,
-  CircleMarker,
-  Popup,
-  useMap,
-} from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Polyline, CircleMarker, Popup, Tooltip, useMap } from "react-leaflet";
+import { TYPE } from "../config/statusConfig.js";
 import { mapShipments, showDestination } from "../lib/shipmentMapModel.js";
+
+const FALLBACK_CENTER = [12.9716, 77.5946]; // Bengaluru, until locations load
 
 // divIcon avoids the broken default-marker-image problem with Vite.
 const pin = (color, selected) =>
@@ -20,12 +15,13 @@ const pin = (color, selected) =>
     iconAnchor: [11, 11],
   });
 
-const hqIcon = L.divIcon({
-  className: "pin",
-  html: '<span class="hq">HQ</span>',
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
-});
+const placeIcon = (label, kind) =>
+  L.divIcon({
+    className: "pin",
+    html: `<span class="place ${kind}">${label}</span>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+  });
 
 function FlyToSelected({ shipment }) {
   const map = useMap();
@@ -39,61 +35,70 @@ function FlyToSelected({ shipment }) {
   return null;
 }
 
-export default function ShipmentMap({ hq, shipments, selectedId, onSelect }) {
-  const selected = useMemo(
-    () => shipments.find((s) => s.id === selectedId),
-    [shipments, selectedId]
+function PlaceMarker({ place, isHq }) {
+  const type = place.type?.toUpperCase();
+  const label = isHq ? "HQ" : type === "SUPPLIER" ? "S" : type === "WAREHOUSE" ? "W" : null;
+  const where = (
+    <>
+      <strong>{place.name}</strong>
+      <br />
+      {isHq ? "Our main warehouse" : type?.toLowerCase().replace("_", " ")}
+    </>
   );
+  if (!label) {
+    return (
+      <CircleMarker center={[place.latitude, place.longitude]} radius={5} pathOptions={{ color: "#5b6b7a", fillColor: "#fff", fillOpacity: 1, weight: 2 }}>
+        <Tooltip>{where}</Tooltip>
+      </CircleMarker>
+    );
+  }
+  return (
+    <Marker position={[place.latitude, place.longitude]} icon={placeIcon(label, isHq ? "hq" : type.toLowerCase())} zIndexOffset={isHq ? 1000 : 500}>
+      <Popup>{where}</Popup>
+    </Marker>
+  );
+}
+
+export default function ShipmentMap({ catalog, shipments, selectedId, onSelect }) {
+  const selected = useMemo(() => shipments.find((s) => s.id === selectedId), [shipments, selectedId]);
+  const hq = catalog?.warehouse;
+  const center = hq ? [hq.latitude, hq.longitude] : FALLBACK_CENTER;
 
   return (
-    <MapContainer center={[hq.lat, hq.lng]} zoom={7} className="map">
-      <TileLayer
-        attribution='&copy; OpenStreetMap contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <MapContainer center={center} zoom={6} className="map">
+      <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <FlyToSelected shipment={selected} />
 
-      <Marker position={[hq.lat, hq.lng]} icon={hqIcon} zIndexOffset={1000}>
-        <Popup>
-          <strong>Your company (HQ)</strong>
-          <br />
-          {hq.source === "gps" ? "Using your current location" : "Default location"}
-        </Popup>
-      </Marker>
+      {(catalog?.locations ?? []).map((l) => <PlaceMarker key={l.id} place={l} isHq={l.id === hq?.id} />)}
 
+      {/* Only the selected shipment's route is drawn, so overlapping routes never
+          look like another shipment changed color (Vinayak's map fix). */}
       {mapShipments(shipments, selectedId).map(({ shipment: s, selected: isSel, color, label, route }) => {
         return (
-          <div key={s.id}>
+          <Fragment key={s.id}>
             {route.length > 1 && (
               <Polyline
                 positions={route}
-                pathOptions={{ color, weight: 4, opacity: 0.85 }}
+                pathOptions={{ color, weight: 4, opacity: 0.85, dashArray: s.type === "INBOUND" ? "6 6" : undefined }}
               />
             )}
-            <Marker
-              position={[s.lat, s.lng]}
-              icon={pin(color, isSel)}
-              zIndexOffset={isSel ? 1500 : 0}
-              eventHandlers={{ click: () => onSelect(s.id) }}
-            >
+            <Marker position={[s.lat, s.lng]} icon={pin(color, isSel)} zIndexOffset={isSel ? 1500 : 0} eventHandlers={{ click: () => onSelect(s.id) }}>
               <Popup>
-                <strong>{s.trackingNumber}</strong>
+                <strong>{s.trackingNumber}</strong> ({TYPE[s.type] ?? s.type})
+                <br />
+                {s.quantity} × {s.productName}
                 <br />
                 {s.origin} to {s.destination}
                 <br />
                 {label}
               </Popup>
             </Marker>
-          </div>
+          </Fragment>
         );
       })}
 
       {showDestination(selected) && (
-        <CircleMarker
-          center={[selected.destLat, selected.destLng]}
-          radius={8}
-          pathOptions={{ color: "#14202b", fillColor: "#fff", fillOpacity: 1, weight: 3 }}
-        >
+        <CircleMarker center={[selected.destLat, selected.destLng]} radius={9} pathOptions={{ color: "#14202b", fillColor: "#fff", fillOpacity: 1, weight: 3 }}>
           <Popup>Destination: {selected.destination}</Popup>
         </CircleMarker>
       )}
