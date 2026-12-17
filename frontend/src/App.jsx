@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getShipments, STAGES } from './api'
 import MapView from './MapView'
+import Inventory from './Inventory'
 import './App.css'
 
 export default function App() {
@@ -75,6 +76,7 @@ export default function App() {
           </ol>
         </article>
       ))}
+      <Inventory hasDelays={delayed > 0} />
     </main>
   )
 }
