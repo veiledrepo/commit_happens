@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Supply Chain API
-  version: 0.5.0
+  version: 0.6.0
   description: Hackathon backend. See BUSINESS_RULES.md for lifecycle restrictions. Private/local use only; authentication
     is not implemented.
 servers:
@@ -1947,6 +1947,65 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/OperationalAlert'
+  /ai/status:
+    get:
+      operationId: get_ai_status
+      description: Returns local configuration readiness; no provider call.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiStatus'
+  /ai/ask:
+    post:
+      operationId: post_ai_ask
+      description: Optional read-only LLM assistance. Makes a paid provider call only when enabled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '502':
+          $ref: '#/components/responses/502'
+        '503':
+          $ref: '#/components/responses/503'
+  /ai/insights:
+    post:
+      operationId: post_ai_insights
+      description: Optional read-only LLM assistance. Makes a paid provider call only when enabled.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '404':
+          $ref: '#/components/responses/404'
+        '429':
+          $ref: '#/components/responses/429'
+        '502':
+          $ref: '#/components/responses/502'
+        '503':
+          $ref: '#/components/responses/503'
 components:
   schemas:
     CreateShipmentRequest:
@@ -3645,6 +3704,56 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OperationalAlert'
+    AiStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        available:
+          type: boolean
+        state:
+          type: string
+          enum:
+            - DISABLED
+            - NOT_CONFIGURED
+            - READY
+    AskRequest:
+      type: object
+      required:
+        - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        productId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+    AiResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        snapshotAt:
+          type: string
+          format: date-time
+        generatedAt:
+          type: string
+          format: date-time
+        productId:
+          type: integer
+          format: int64
+          nullable: true
+        includedProducts:
+          type: integer
+          format: int32
+        includedAlerts:
+          type: integer
+          format: int32
+        contextTruncated:
+          type: boolean
   responses:
     '400':
       description: Invalid input
@@ -3660,6 +3769,24 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     '409':
       description: Business or database conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    '429':
+      description: AI busy; retry later
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    '502':
+      description: AI provider could not answer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    '503':
+      description: AI disabled or not configured
       content:
         application/json:
           schema:
