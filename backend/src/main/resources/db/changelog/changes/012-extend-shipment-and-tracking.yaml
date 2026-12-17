@@ -1,0 +1,139 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-extend-shipment-and-tracking
+      author: shipment-team
+      comment: Optional fulfilment links and telemetry; existing shipment creation and tracking remain compatible.
+      changes:
+        - addColumn:
+            tableName: shipments
+            columns:
+              - column:
+                  name: driver_id
+                  type: BIGINT
+              - column:
+                  name: vehicle_id
+                  type: BIGINT
+              - column:
+                  name: order_id
+                  type: BIGINT
+              - column:
+                  name: purchase_order_id
+                  type: BIGINT
+              - column:
+                  name: dispatched_at
+                  type: TIMESTAMP
+              - column:
+                  name: delay_reason
+                  type: TEXT
+              - column:
+                  name: pause_reason
+                  type: TEXT
+              - column:
+                  name: note
+                  type: TEXT
+              - column:
+                  name: simulated
+                  type: BOOLEAN
+                  remarks: NULL for legacy shipments; do not infer live GPS data from missing values.
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: shipments
+            baseColumnNames: driver_id
+            referencedTableName: drivers
+            referencedColumnNames: id
+            constraintName: fk_shipments_driver_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: shipments
+            baseColumnNames: vehicle_id
+            referencedTableName: vehicles
+            referencedColumnNames: id
+            constraintName: fk_shipments_vehicle_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: shipments
+            baseColumnNames: order_id
+            referencedTableName: customer_orders
+            referencedColumnNames: id
+            constraintName: fk_shipments_order_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: shipments
+            baseColumnNames: purchase_order_id
+            referencedTableName: purchase_orders
+            referencedColumnNames: id
+            constraintName: fk_shipments_purchase_order_id
+            onDelete: RESTRICT
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_driver_id_status
+            columns:
+              - column:
+                  name: driver_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_vehicle_id_status
+            columns:
+              - column:
+                  name: vehicle_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_order_id
+            columns:
+              - column:
+                  name: order_id
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_purchase_order_id
+            columns:
+              - column:
+                  name: purchase_order_id
+        - addColumn:
+            tableName: shipment_tracking
+            columns:
+              - column:
+                  name: speed_kmh
+                  type: NUMERIC(9,3)
+              - column:
+                  name: heading
+                  type: NUMERIC(6,3)
+              - column:
+                  name: accuracy_m
+                  type: NUMERIC(10,3)
+              - column:
+                  name: location_source
+                  type: VARCHAR(30)
+              - column:
+                  name: note
+                  type: TEXT
+  - changeSet:
+      id: 012-extend-shipment-and-tracking-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE shipments ADD CONSTRAINT ck_shipments_order_links CHECK (order_id IS NULL OR purchase_order_id IS NULL);
+              ALTER TABLE shipments ADD CONSTRAINT ck_shipments_order_direction CHECK ((order_id IS NULL OR (shipment_type IS NOT NULL AND shipment_type = 'OUTBOUND')) AND (purchase_order_id IS NULL OR (shipment_type IS NOT NULL AND shipment_type = 'INBOUND')));
+              ALTER TABLE shipment_tracking ADD CONSTRAINT ck_shipment_tracking_speed CHECK (speed_kmh >= 0);
+              ALTER TABLE shipment_tracking ADD CONSTRAINT ck_shipment_tracking_heading CHECK (heading >= 0 AND heading < 360);
+              ALTER TABLE shipment_tracking ADD CONSTRAINT ck_shipment_tracking_accuracy CHECK (accuracy_m >= 0);
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE shipment_tracking DROP CONSTRAINT ck_shipment_tracking_accuracy;
+              ALTER TABLE shipment_tracking DROP CONSTRAINT ck_shipment_tracking_heading;
+              ALTER TABLE shipment_tracking DROP CONSTRAINT ck_shipment_tracking_speed;
+              ALTER TABLE shipments DROP CONSTRAINT ck_shipments_order_direction;
+              ALTER TABLE shipments DROP CONSTRAINT ck_shipments_order_links;

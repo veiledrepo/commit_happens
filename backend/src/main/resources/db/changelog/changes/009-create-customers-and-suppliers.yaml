@@ -1,0 +1,200 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-customers-and-suppliers
+      author: shipment-team
+      comment: Customer and supplier master data; optional location links resolve actual shipment endpoints.
+      changes:
+        - createTable:
+            tableName: customers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_customers
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: contact
+                  type: VARCHAR(150)
+              - column:
+                  name: email
+                  type: VARCHAR(254)
+              - column:
+                  name: phone
+                  type: VARCHAR(40)
+              - column:
+                  name: city
+                  type: VARCHAR(100)
+              - column:
+                  name: address
+                  type: TEXT
+              - column:
+                  name: postal_code
+                  type: VARCHAR(20)
+              - column:
+                  name: location_id
+                  type: BIGINT
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: ACTIVE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: customers
+            baseColumnNames: location_id
+            referencedTableName: locations
+            referencedColumnNames: id
+            constraintName: fk_customers_location_id
+            onDelete: RESTRICT
+        - createIndex:
+            tableName: customers
+            indexName: idx_customers_location_id
+            columns:
+              - column:
+                  name: location_id
+        - createIndex:
+            tableName: customers
+            indexName: idx_customers_status
+            columns:
+              - column:
+                  name: status
+        - createTable:
+            tableName: suppliers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_suppliers
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: contact
+                  type: VARCHAR(150)
+              - column:
+                  name: email
+                  type: VARCHAR(254)
+              - column:
+                  name: phone
+                  type: VARCHAR(40)
+              - column:
+                  name: city
+                  type: VARCHAR(100)
+              - column:
+                  name: address
+                  type: TEXT
+              - column:
+                  name: postal_code
+                  type: VARCHAR(20)
+              - column:
+                  name: location_id
+                  type: BIGINT
+              - column:
+                  name: lead_time_days
+                  type: INTEGER
+                  defaultValueNumeric: 5
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: ACTIVE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: suppliers
+            baseColumnNames: location_id
+            referencedTableName: locations
+            referencedColumnNames: id
+            constraintName: fk_suppliers_location_id
+            onDelete: RESTRICT
+        - createIndex:
+            tableName: suppliers
+            indexName: idx_suppliers_location_id
+            columns:
+              - column:
+                  name: location_id
+        - createIndex:
+            tableName: suppliers
+            indexName: idx_suppliers_status
+            columns:
+              - column:
+                  name: status
+  - changeSet:
+      id: 009-create-customers-and-suppliers-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE customers ADD CONSTRAINT ck_customers_status CHECK (status IN ('ACTIVE', 'ON_HOLD', 'INACTIVE'));
+              ALTER TABLE suppliers ADD CONSTRAINT ck_suppliers_status CHECK (status IN ('ACTIVE', 'INACTIVE'));
+              ALTER TABLE suppliers ADD CONSTRAINT ck_suppliers_lead_time CHECK (lead_time_days >= 0);
+              ALTER TABLE customers ADD CONSTRAINT ck_customers_name CHECK (btrim(name) <> '');
+              ALTER TABLE suppliers ADD CONSTRAINT ck_suppliers_name CHECK (btrim(name) <> '');
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE suppliers DROP CONSTRAINT ck_suppliers_name;
+              ALTER TABLE customers DROP CONSTRAINT ck_customers_name;
+              ALTER TABLE suppliers DROP CONSTRAINT ck_suppliers_lead_time;
+              ALTER TABLE suppliers DROP CONSTRAINT ck_suppliers_status;
+              ALTER TABLE customers DROP CONSTRAINT ck_customers_status;
