@@ -19,12 +19,4 @@ public class CatalogController {
     @PutMapping("/locations/{id}") public LocationResponse updateLocation(@PathVariable Long id,@Valid @RequestBody LocationRequest request) { return catalog.updateLocation(id,request); }
     @DeleteMapping("/locations/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteLocation(@PathVariable Long id) { catalog.deleteLocation(id); }
-
-    @GetMapping("/products") public List<ProductResponse> products() { return catalog.products(); }
-    @GetMapping("/products/{id}") public ProductResponse product(@PathVariable Long id) { return catalog.product(id); }
-    @PostMapping("/products") @ResponseStatus(HttpStatus.CREATED)
-    public ProductResponse createProduct(@Valid @RequestBody ProductRequest request) { return catalog.createProduct(request); }
-    @PutMapping("/products/{id}") public ProductResponse updateProduct(@PathVariable Long id,@Valid @RequestBody ProductRequest request) { return catalog.updateProduct(id,request); }
-    @DeleteMapping("/products/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProduct(@PathVariable Long id) { catalog.deleteProduct(id); }
 }
