@@ -25,6 +25,12 @@ export const toShipment = (api) => ({
   expectedDeliveryAt: api.expectedDeliveryAt,
   deliveredAt: api.deliveredAt,
   simulated: Boolean(api.simulated),
+  heading: api.heading ?? null, // degrees, 0 = north
+  speedKmh: api.speedKmh ?? 0,
+  paused: api.paused ?? null, // e.g. "Weigh station stop"
+  note: api.note ?? null,
+  routed: Boolean(api.routed), // true when the position follows a road route
+  plan: api.plan ?? [], // planned road line [[lat,lng],...] (optional)
   path: (api.path ?? []).map((p) => (Array.isArray(p) ? p : [p.lat ?? p.latitude, p.lng ?? p.longitude])),
 });
 

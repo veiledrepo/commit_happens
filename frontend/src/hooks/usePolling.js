@@ -8,11 +8,17 @@ export default function usePolling(fetcher, intervalMs = 0) {
 
   useEffect(() => {
     let active = true;
-    const run = () =>
-      fetcher().then(
-        (data) => active && setState({ data, error: null, loading: false }),
-        (e) => active && setState((s) => ({ ...s, error: e.message, loading: false }))
-      );
+    let inFlight = false; // skip a poll while the previous request is still running
+    const run = () => {
+      if (inFlight) return;
+      inFlight = true;
+      fetcher()
+        .then(
+          (data) => active && setState({ data, error: null, loading: false }),
+          (e) => active && setState((s) => ({ ...s, error: e.message, loading: false }))
+        )
+        .finally(() => { inFlight = false; });
+    };
     run();
     const timer = intervalMs ? setInterval(run, intervalMs) : null;
     return () => {

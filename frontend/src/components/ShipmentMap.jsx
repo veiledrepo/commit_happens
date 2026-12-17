@@ -7,10 +7,10 @@ import { mapShipments, showDestination } from "../lib/shipmentMapModel.js";
 const FALLBACK_CENTER = [12.9716, 77.5946]; // Bengaluru, until locations load
 
 // divIcon avoids the broken default-marker-image problem with Vite.
-const pin = (color, selected) =>
+const pin = (color, selected, heading) =>
   L.divIcon({
     className: "pin",
-    html: `<span class="${selected ? "sel" : ""}" style="background:${color}"></span>`,
+    html: `<span class="${selected ? "sel" : ""}" style="background:${color}"><b style="transform:rotate(${heading ?? 0}deg)">${heading == null ? "" : "▲"}</b></span>`,
     iconSize: [22, 22],
     iconAnchor: [11, 11],
   });
@@ -76,13 +76,16 @@ export default function ShipmentMap({ catalog, shipments, selectedId, onSelect }
       {mapShipments(shipments, selectedId).map(({ shipment: s, selected: isSel, color, label, route }) => {
         return (
           <Fragment key={s.id}>
+            {isSel && s.plan.length > 1 && s.status !== "DELIVERED" && (
+              <Polyline positions={s.plan} pathOptions={{ color: "#64748b", weight: 3, opacity: 0.6, dashArray: "2 8" }} />
+            )}
             {route.length > 1 && (
               <Polyline
                 positions={route}
                 pathOptions={{ color, weight: 4, opacity: 0.85, dashArray: s.type === "INBOUND" ? "6 6" : undefined }}
               />
             )}
-            <Marker position={[s.lat, s.lng]} icon={pin(color, isSel)} zIndexOffset={isSel ? 1500 : 0} eventHandlers={{ click: () => onSelect(s.id) }}>
+            <Marker position={[s.lat, s.lng]} icon={pin(color, isSel, s.status === "DELIVERED" ? null : s.heading)} zIndexOffset={isSel ? 1500 : 0} eventHandlers={{ click: () => onSelect(s.id) }}>
               <Popup>
                 <strong>{s.trackingNumber}</strong> ({TYPE[s.type] ?? s.type})
                 <br />

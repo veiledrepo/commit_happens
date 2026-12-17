@@ -1,0 +1,25 @@
+/* ---- Uniform type scale (keep LAST so it wins). Change sizes here only. ---- */
+:root { --fs-xs: .75rem; --fs-sm: .8125rem; --fs-base: .875rem; --fs-md: 1rem; --fs-xl: 1.5rem; }
+body, input, select, textarea { font-size: var(--fs-base); }
+input, select, textarea { font-family: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+h1, .page-head h1, .hero h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+h2, .panel h2, .side h2, .inv-grid .panel h2, .modal h2 { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+h3, .detail-head h3, .chart-head h3 { font-size: var(--fs-md); font-weight: 600; }
+.page-head p, .hero p { font-size: var(--fs-base); color: var(--muted); }
+.page-head { margin-bottom: 16px; }
+.panel { padding: 16px; margin-bottom: 16px; }
+.topbar, .site-footer, .live, .muted, .empty, .legend, .pager, .toolbar .muted, .modal label, .new-form label, .recs p, dl, table, .dt, .error, .success, .notice, .error-text, .toast, .tip, .inb { font-size: var(--fs-sm); }
+.stat strong { font-size: var(--fs-xl); } .stat span { font-size: var(--fs-sm); }
+.dt, table { font-size: var(--fs-base); }
+.dt th { font-size: var(--fs-sm); }
+button, .button { font-size: var(--fs-base); font-weight: 600; border-radius: 6px; }
+button.sm { font-size: var(--fs-sm); padding: 4px 8px; }
+.badge, .pill, .sub, .nav-group small, .tip strong { font-size: var(--fs-xs); }
+.side-link { font-size: var(--fs-base); } .sidebar .brand { font-size: var(--fs-md); }
+.logo { font-size: var(--fs-xs); }
+.panel .panel { margin-bottom: 0; }
+.main-col .content { padding: 20px; }
+
+.pin span b { display: block; font-size: 11px; line-height: 16px; color: #fff; text-align: center; font-weight: 400; }
+

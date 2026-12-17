@@ -5,13 +5,9 @@ const REPO = "https://github.com/veiledrepo/commit_happens";
 export default function Footer() {
   return (
     <footer className="site-footer">
-      <div className="bar">
-        <span>Team Commit Happens · Branch Wars: Code Edition · Path 4</span>
-        <span className="muted">
-          {USE_MOCK ? "Demo mode: data resets when the page reloads" : `Data from ${API_URL}`}
-        </span>
-        <a href={REPO} target="_blank" rel="noreferrer">GitHub repository</a>
-      </div>
+      <span>© {new Date().getFullYear()} Dunder Mifflin Supply Chain · B2B office supplies</span>
+      <span className="muted">{USE_MOCK ? "Demo mode: data resets on reload" : `Connected to ${API_URL}`}</span>
+      <a href={REPO} target="_blank" rel="noreferrer">GitHub repository</a>
     </footer>
   );
 }

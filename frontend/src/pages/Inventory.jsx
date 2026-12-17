@@ -1,62 +1,22 @@
-import { useMemo, useState } from "react";
-import usePolling from "../hooks/usePolling.js";
-import {
-  getInventory, createRestockShipment, simulateRush, resetDemo, isRushActive, isMockMode, RUSH_MULTIPLIER,
-} from "../services/inventoryService.js";
-import { getShipments } from "../services/shipmentService.js";
-import { forecast, DELAY_DAYS } from "../lib/inventoryMath.js";
+import useInventoryPage from "../hooks/useInventoryPage.js";
+import { isMockMode, RUSH_MULTIPLIER } from "../services/inventoryService.js";
+import { DELAY_DAYS } from "../lib/inventoryMath.js";
 import InventorySummary from "../components/InventorySummary.jsx";
 import InventoryTable from "../components/InventoryTable.jsx";
 import StockChart from "../components/StockChart.jsx";
 import Recommendations from "../components/Recommendations.jsx";
 
-// GET /api/inventory and GET /api/shipments every 5 seconds: stock changes when
-// a restock shipment is delivered, and a delayed restock changes the forecast.
-const loadPage = async () => {
-  const [inventory, shipments] = await Promise.all([getInventory(), getShipments()]);
-  return { inventory, shipments };
-};
 const select = (id) => { window.location.hash = `#/inventory/${id}`; };
 
 export default function Inventory({ focusId }) {
-  const page = usePolling(loadPage, 5000);
-  const [message, setMessage] = useState(null); // { kind, text, link }
-  const [busyId, setBusyId] = useState(null);
-  const [rush, setRush] = useState(() => isMockMode && isRushActive());
-
-  const { items, delayedInbound } = useMemo(
-    () => (page.data ? forecast(page.data.inventory, page.data.shipments) : { items: [], delayedInbound: [] }),
-    [page.data]
-  );
+  const inv = useInventoryPage();
+  const { items, delayedInbound, message, busyId, rush } = inv;
   // Show the most at-risk product first until the user picks one.
   const selected = items.find((i) => i.id === focusId) ?? items[0];
-
-  const handleRestock = async (item, rec) => {
-    setBusyId(item.id);
-    setMessage(null);
-    try {
-      const s = await createRestockShipment({ productId: item.id, quantity: rec.quantity, expedite: rec.expedite });
-      setMessage({ kind: "success", text: `Restock ${s.trackingNumber} created: ${s.quantity} ${item.unit} of ${item.name} on the way.`, link: `#/tracker/${s.id}` });
-      page.reload();
-    } catch (e) {
-      setMessage({ kind: "error", text: e.message });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleRush = async () => {
-    await simulateRush();
-    setRush(true);
-    page.reload();
-  };
-
-  const handleReset = async () => {
-    await resetDemo();
-    setRush(false);
-    setMessage(null);
-    page.reload();
-  };
+  const handleRestock = inv.restock;
+  const handleRush = inv.startRush;
+  const handleReset = inv.reset;
+  const page = { error: inv.error, loading: inv.loading };
 
   return (
     <div>
