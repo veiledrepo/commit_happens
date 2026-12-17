@@ -1,0 +1,152 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-create-stock-movements
+      author: shipment-team
+      comment: Append-only stock movement history. Deltas and balances are recorded by the future stock service.
+      changes:
+        - createTable:
+            tableName: stock_movements
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_stock_movements
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  remarks: 'Signed quantity: receipts, reservations positive; releases and dispatches negative;
+                    adjustments either.'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: on_hand_delta
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_delta
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: on_hand_after
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_after
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: BIGINT
+              - column:
+                  name: purchase_order_id
+                  type: BIGINT
+              - column:
+                  name: shipment_id
+                  type: BIGINT
+              - column:
+                  name: reference_number
+                  type: VARCHAR(60)
+                  remarks: Retained even if a legacy shipment is deleted.
+              - column:
+                  name: reason
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: stock_movements
+            baseColumnNames: product_id
+            referencedTableName: products
+            referencedColumnNames: id
+            constraintName: fk_stock_movements_product_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: stock_movements
+            baseColumnNames: order_id
+            referencedTableName: customer_orders
+            referencedColumnNames: id
+            constraintName: fk_stock_movements_order_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: stock_movements
+            baseColumnNames: purchase_order_id
+            referencedTableName: purchase_orders
+            referencedColumnNames: id
+            constraintName: fk_stock_movements_purchase_order_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: stock_movements
+            baseColumnNames: shipment_id
+            referencedTableName: shipments
+            referencedColumnNames: id
+            constraintName: fk_stock_movements_shipment_id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: stock_movements
+            indexName: idx_stock_movements_product_id_created_at
+            columns:
+              - column:
+                  name: product_id
+              - column:
+                  name: created_at
+        - createIndex:
+            tableName: stock_movements
+            indexName: idx_stock_movements_order_id
+            columns:
+              - column:
+                  name: order_id
+        - createIndex:
+            tableName: stock_movements
+            indexName: idx_stock_movements_purchase_order_id
+            columns:
+              - column:
+                  name: purchase_order_id
+        - createIndex:
+            tableName: stock_movements
+            indexName: idx_stock_movements_shipment_id
+            columns:
+              - column:
+                  name: shipment_id
+  - changeSet:
+      id: 013-create-stock-movements-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_type CHECK (type IN ('RECEIVED', 'RESERVED', 'RELEASED', 'DISPATCHED', 'ADJUSTMENT'));
+              ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_quantity CHECK (quantity <> 0);
+              ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_deltas CHECK ((type = 'RECEIVED' AND quantity > 0 AND on_hand_delta = quantity AND reserved_delta = 0) OR (type = 'RESERVED' AND quantity > 0 AND on_hand_delta = 0 AND reserved_delta = quantity) OR (type = 'RELEASED' AND quantity < 0 AND on_hand_delta = 0 AND reserved_delta = quantity) OR (type = 'DISPATCHED' AND quantity < 0 AND on_hand_delta = quantity AND reserved_delta BETWEEN quantity AND 0) OR (type = 'ADJUSTMENT' AND on_hand_delta = quantity AND reserved_delta = 0));
+              ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_balances CHECK (on_hand_after >= 0 AND reserved_after >= 0 AND reserved_after <= on_hand_after);
+              ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_order_links CHECK (order_id IS NULL OR purchase_order_id IS NULL);
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE stock_movements DROP CONSTRAINT ck_stock_movements_order_links;
+              ALTER TABLE stock_movements DROP CONSTRAINT ck_stock_movements_balances;
+              ALTER TABLE stock_movements DROP CONSTRAINT ck_stock_movements_deltas;
+              ALTER TABLE stock_movements DROP CONSTRAINT ck_stock_movements_quantity;
+              ALTER TABLE stock_movements DROP CONSTRAINT ck_stock_movements_type;

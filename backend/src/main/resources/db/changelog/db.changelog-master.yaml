@@ -14,3 +14,17 @@ databaseChangeLog:
       file: db/changelog/changes/006-create-inventory.yaml
   - include:
       file: db/changelog/changes/007-seed-supplier-and-stock.yaml
+  - include:
+      file: db/changelog/changes/008-extend-catalog-and-inventory.yaml
+  - include:
+      file: db/changelog/changes/009-create-customers-and-suppliers.yaml
+  - include:
+      file: db/changelog/changes/010-create-fleet.yaml
+  - include:
+      file: db/changelog/changes/011-create-orders.yaml
+  - include:
+      file: db/changelog/changes/012-extend-shipment-and-tracking.yaml
+  - include:
+      file: db/changelog/changes/013-create-stock-movements.yaml
+  - include:
+      file: db/changelog/changes/014-create-shipment-status-history.yaml
