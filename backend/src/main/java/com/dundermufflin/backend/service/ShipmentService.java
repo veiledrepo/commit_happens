@@ -19,6 +19,10 @@ public class ShipmentService {
     private final ProductRepository products;
     private final CatalogService catalog;
     private final StockService stock;
+    private final CustomerOrderRepository orders;
+    private final PurchaseOrderRepository purchaseOrders;
+    private final ShipmentStatusHistoryRepository statusHistory;
+    private final FleetService fleet;
     private final boolean demoCompatibility;
     private final String defaultWarehouse;
     private final String defaultSupplier;
@@ -26,6 +30,8 @@ public class ShipmentService {
     private final int demoQuantity;
     public ShipmentService(ShipmentRepository shipments, ShipmentTrackingRepository tracking,
         LocationRepository locations, ProductRepository products, CatalogService catalog, StockService stock,
+        CustomerOrderRepository orders, PurchaseOrderRepository purchaseOrders,
+        ShipmentStatusHistoryRepository statusHistory, FleetService fleet,
         @Value("${APP_DEMO_COMPATIBILITY:false}") boolean demoCompatibility,
         @Value("${APP_WAREHOUSE_NAME:Bengaluru Warehouse}") String defaultWarehouse,
         @Value("${APP_SUPPLIER_NAME:Demo Paper Supplier}") String defaultSupplier,
@@ -33,6 +39,7 @@ public class ShipmentService {
         @Value("${APP_DEMO_QUANTITY:1}") int demoQuantity) {
         this.shipments=shipments; this.tracking=tracking; this.locations=locations; this.products=products;
         this.catalog=catalog; this.stock=stock; this.demoCompatibility=demoCompatibility;
+        this.orders=orders; this.purchaseOrders=purchaseOrders; this.statusHistory=statusHistory; this.fleet=fleet;
         this.defaultWarehouse=defaultWarehouse; this.defaultSupplier=defaultSupplier;
         this.demoProductSku=demoProductSku; this.demoQuantity=demoQuantity;
     }
@@ -81,7 +88,7 @@ public class ShipmentService {
         if (src==null || dest==null || product==null || qty==null)
             throw ApiException.badRequest("sourceId, destinationId, productId and quantity are required");
         ShipmentType type=request.shipmentType()==null ? ShipmentType.OUTBOUND : request.shipmentType();
-        return createInternal(src, dest, product, qty, type, UtcTime.local(request.expectedDeliveryAt()), isDemo);
+        return createInternal(src, dest, product, qty, type, UtcTime.local(request.expectedDeliveryAt()), isDemo, null, null);
     }
 
     @Transactional
@@ -95,33 +102,66 @@ public class ShipmentService {
             throw ApiException.badRequest("Restock destination must be a WAREHOUSE");
         int lead=stock.leadTime(request.productId());
         int days=request.expedite() ? Math.max(1, (int)Math.ceil(lead/2.0)) : lead;
-        return createInternal(source,destination,request.productId(),request.quantity(),ShipmentType.INBOUND,UtcTime.now().plusDays(days),false);
+        return createInternal(source,destination,request.productId(),request.quantity(),ShipmentType.INBOUND,UtcTime.now().plusDays(days),false, null, null);
     }
 
-    private ShipmentResponse createInternal(Long srcId, Long destId, Long productId, int qty, ShipmentType type, LocalDateTime eta, boolean demo) {
+    // These package-level helpers are called by the locked order/PO service transaction.
+    ShipmentResponse createForOrder(CustomerOrder order, Customer customer) {
+        if (customer.getLocationId() == null)
+            throw ApiException.conflict("Set the customer's delivery location before dispatch");
+        if (!shipments.findByOrderIdOrderByIdAsc(order.getId()).isEmpty())
+            throw ApiException.conflict("Order already has a shipment");
+        return createInternal(warehouse().getId(), customer.getLocationId(), order.getProductId(),
+                order.getQuantity(), ShipmentType.OUTBOUND, order.getExpectedDeliveryAt(), false, order.getId(), null);
+    }
+
+    ShipmentResponse createForPurchase(PurchaseOrder po, Supplier supplier) {
+        if (supplier.getLocationId() == null)
+            throw ApiException.conflict("Set the supplier's pickup location before shipping");
+        if (!shipments.findByPurchaseOrderIdOrderByIdAsc(po.getId()).isEmpty())
+            throw ApiException.conflict("Purchase order already has a shipment");
+        Location source = catalog.requireLocation(supplier.getLocationId());
+        if (!"SUPPLIER".equalsIgnoreCase(source.getType()))
+            throw ApiException.conflict("Supplier pickup location must have type SUPPLIER");
+        LocalDateTime eta = po.getExpectedDate() == null ? UtcTime.now().plusDays(supplier.getLeadTimeDays())
+                : po.getExpectedDate().atTime(23, 59);
+        return createInternal(source.getId(), warehouse().getId(), po.getProductId(),
+                po.getQuantity() - po.getReceivedQuantity(), ShipmentType.INBOUND, eta, false, null, po.getId());
+    }
+
+    private ShipmentResponse createInternal(Long srcId, Long destId, Long productId, int qty,
+            ShipmentType type, LocalDateTime eta, boolean demo, Long orderId, Long purchaseOrderId) {
         if (srcId.equals(destId)) throw ApiException.badRequest("Source and destination must differ");
         if (qty<=0) throw ApiException.badRequest("Quantity must be positive");
         Location src=catalog.requireLocation(srcId);
-        catalog.requireLocation(destId);
-        catalog.lockProduct(productId);
+        Location dest=catalog.requireLocation(destId);
+        if (!Boolean.TRUE.equals(src.getActive()) || !Boolean.TRUE.equals(dest.getActive()))
+            throw ApiException.conflict("Shipment locations must be active");
+        Product product = catalog.lockProduct(productId);
+        if (!Boolean.TRUE.equals(product.getActive())) throw ApiException.conflict("Product is inactive");
         LocalDateTime now=UtcTime.now();
-        if (eta!=null && eta.isBefore(now.minusSeconds(5))) throw ApiException.badRequest("Expected delivery cannot be in the past");
+        if (orderId == null && purchaseOrderId == null && eta!=null && eta.isBefore(now.minusSeconds(5)))
+            throw ApiException.badRequest("Expected delivery cannot be in the past");
         if (type==ShipmentType.INBOUND && eta==null) eta=now.plusDays(stock.leadTime(productId));
-        if (type==ShipmentType.OUTBOUND) stock.adjust(productId,-qty);
         Shipment s=new Shipment();
         s.setTrackingNumber((demo?"DEMO-":"DM-")+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(Locale.ROOT));
         s.setSourceId(srcId); s.setDestinationId(destId); s.setProductId(productId);
         s.setQuantity(qty); s.setShipmentType(type); s.setStatus(ShipmentStatus.IN_TRANSIT);
         s.setCurrentLatitude(src.getLatitude()); s.setCurrentLongitude(src.getLongitude());
         s.setCreatedAt(now); s.setUpdatedAt(now); s.setExpectedDeliveryAt(eta);
+        s.setDispatchedAt(now); s.setSimulated(demo); s.setOrderId(orderId); s.setPurchaseOrderId(purchaseOrderId);
         shipments.saveAndFlush(s);
-        record(s,now);
+        if (type == ShipmentType.OUTBOUND)
+            stock.dispatch(productId, qty, orderId != null, StockReference.shipment(s, "Shipment dispatched"));
+        record(s,now,"REGISTERED_ORIGIN");
+        recordStatus(s,null,ShipmentStatus.IN_TRANSIT.name(),null,now);
         return dto(s);
     }
 
     @Transactional
     public ShipmentResponse status(Long id, ShipmentStatus next) {
         Shipment s=locked(id);
+        if (next == null) throw ApiException.badRequest("Status is required");
         if (s.getStatus()==ShipmentStatus.DELIVERED) {
             if (next!=ShipmentStatus.DELIVERED)
                 throw ApiException.conflict("Delivered shipments cannot be reopened");
@@ -131,7 +171,7 @@ public class ShipmentService {
             if (!Objects.equals(s.getCurrentLatitude(),dest.getLatitude()) ||
                 !Objects.equals(s.getCurrentLongitude(),dest.getLongitude())) {
                 setDestination(s,dest);
-                persistEvent(s,UtcTime.now());
+                persistEvent(s,UtcTime.now(),"REGISTERED_DESTINATION");
             }
             return dto(s);
         }
@@ -140,9 +180,11 @@ public class ShipmentService {
         if (next==ShipmentStatus.DELIVERED) {
             completeDelivery(s,catalog.requireLocation(s.getDestinationId()),now);
         } else {
+            String previous = s.getStatus().name();
             s.setStatus(next);
             ensureCoordinates(s);
-            persistEvent(s,now);
+            persistEvent(s,now,"STATUS_EVENT");
+            recordStatus(s,previous,next.name(),s.getDelayReason(),now);
         }
         return dto(s);
     }
@@ -150,11 +192,34 @@ public class ShipmentService {
     // A confirmed delivery is an arrival event at the registered destination,
     // not a new measurement from a GPS device.
     private void completeDelivery(Shipment s, Location dest, LocalDateTime now) {
-        if (s.getShipmentType()==ShipmentType.INBOUND) stock.adjust(s.getProductId(),s.getQuantity());
+        if (s.getPurchaseOrderId() != null) {
+            PurchaseOrder po = lockPurchase(s.getPurchaseOrderId());
+            if (po.getStatus() != PurchaseOrderStatus.SHIPPED && po.getStatus() != PurchaseOrderStatus.PARTIALLY_RECEIVED)
+                throw ApiException.conflict("Purchase order cannot be received from " + po.getStatus());
+            int remaining = po.getQuantity() - po.getReceivedQuantity();
+            if (remaining > 0) stock.receive(po.getProductId(), remaining, StockReference.shipment(s, "Purchase shipment received"));
+            po.setReceivedQuantity(po.getQuantity());
+            po.setStatus(PurchaseOrderStatus.RECEIVED);
+            po.setLastReceivedAt(now); po.setReceivedAt(now);
+            purchaseOrders.save(po);
+        } else if (s.getShipmentType()==ShipmentType.INBOUND) {
+            stock.receive(s.getProductId(), s.getQuantity(), StockReference.shipment(s, "Inbound shipment received"));
+        }
+        if (s.getOrderId() != null) {
+            CustomerOrder order = lockOrder(s.getOrderId());
+            if (order.getStatus() != CustomerOrderStatus.DISPATCHED)
+                throw ApiException.conflict("Customer order is not dispatched");
+            order.setStatus(CustomerOrderStatus.DELIVERED);
+            order.setDeliveredAt(now);
+            orders.save(order);
+        }
+        String previous = s.getStatus().name();
         setDestination(s,dest);
         s.setStatus(ShipmentStatus.DELIVERED);
         s.setDeliveredAt(now);
-        persistEvent(s,now);
+        persistEvent(s,now,"REGISTERED_DESTINATION");
+        recordStatus(s,previous,ShipmentStatus.DELIVERED.name(),null,now);
+        fleet.release(s);
     }
 
     private void setDestination(Shipment s, Location dest) {
@@ -162,10 +227,10 @@ public class ShipmentService {
         s.setCurrentLongitude(dest.getLongitude());
     }
 
-    private void persistEvent(Shipment s, LocalDateTime now) {
+    private void persistEvent(Shipment s, LocalDateTime now, String source) {
         s.setUpdatedAt(now);
         shipments.save(s);
-        record(s,now);
+        record(s,now,source);
     }
 
     @Transactional
@@ -177,7 +242,7 @@ public class ShipmentService {
             throw ApiException.badRequest("Invalid coordinates");
         LocalDateTime now=UtcTime.now();
         s.setCurrentLatitude(lat); s.setCurrentLongitude(lng); s.setUpdatedAt(now);
-        shipments.save(s); record(s,now);
+        shipments.save(s); record(s,now,"MANUAL_GPS");
         return dto(s);
     }
 
@@ -189,11 +254,35 @@ public class ShipmentService {
     }
 
     @Transactional
+    public ShipmentResponse assign(Long id, Long driverId, Long vehicleId) {
+        Shipment s = locked(id);
+        fleet.assign(s, driverId, vehicleId);
+        s.setUpdatedAt(UtcTime.now());
+        shipments.save(s);
+        return dto(s);
+    }
+
+    @Transactional
     public void cancel(Long id) {
         Shipment s=locked(id);
+        if (s.getOrderId() != null || s.getPurchaseOrderId() != null)
+            throw ApiException.conflict("Cancel linked shipments through the order or purchase order");
+        cancelInternal(s);
+    }
+
+    void cancelForPurchase(PurchaseOrder po) {
+        for (Shipment linked : shipments.findByPurchaseOrderIdOrderByIdAsc(po.getId())) {
+            Shipment s = locked(linked.getId());
+            cancelInternal(s);
+        }
+    }
+
+    private void cancelInternal(Shipment s) {
         if (s.getStatus()==ShipmentStatus.DELIVERED) throw ApiException.conflict("Delivered shipment history must be retained");
-        if (s.getShipmentType()==ShipmentType.OUTBOUND) stock.adjust(s.getProductId(),s.getQuantity());
-        tracking.deleteByShipmentId(id);
+        if (s.getShipmentType()==ShipmentType.OUTBOUND) stock.returnDirectShipment(s);
+        fleet.release(s);
+        recordStatus(s,s.getStatus().name(),"CANCELLED","Shipment cancelled",UtcTime.now());
+        tracking.deleteByShipmentId(s.getId());
         tracking.flush();
         shipments.delete(s);
         shipments.flush();
@@ -219,13 +308,33 @@ public class ShipmentService {
             double fraction=step/distance;
             s.setCurrentLatitude(s.getCurrentLatitude()+dLat*fraction);
             s.setCurrentLongitude(s.getCurrentLongitude()+dLng*fraction);
-            persistEvent(s,now);
+            persistEvent(s,now,"SIMULATED");
         }
         return dto(s);
     }
 
     private Shipment require(Long id) { return shipments.findById(id).orElseThrow(() -> ApiException.notFound("Shipment not found: "+id)); }
-    private Shipment locked(Long id) { return shipments.findLockedById(id).orElseThrow(() -> ApiException.notFound("Shipment not found: "+id)); }
+    // Acquire linked owner before shipment. Other workflows use the same order.
+    private Shipment locked(Long id) {
+        ShipmentRepository.ShipmentLinks links = shipments.findLinksById(id)
+                .orElseThrow(() -> ApiException.notFound("Shipment not found: "+id));
+        if (links.getOrderId() != null) lockOrder(links.getOrderId());
+        if (links.getPurchaseOrderId() != null) lockPurchase(links.getPurchaseOrderId());
+        return shipments.findLockedById(id).orElseThrow(() -> ApiException.notFound("Shipment not found: "+id));
+    }
+    private CustomerOrder lockOrder(Long id) {
+        return orders.findLockedById(id).orElseThrow(() -> ApiException.notFound("Order not found: "+id));
+    }
+    private PurchaseOrder lockPurchase(Long id) {
+        return purchaseOrders.findLockedById(id).orElseThrow(() -> ApiException.notFound("Purchase order not found: "+id));
+    }
+    private Location warehouse() {
+        Location location = namedLocation(defaultWarehouse);
+        if (!"WAREHOUSE".equalsIgnoreCase(location.getType()))
+            throw ApiException.conflict("Configure a WAREHOUSE location for dispatch and receipts");
+        return location;
+    }
+
     private Location namedLocation(String name) {
         return locations.findFirstByNameIgnoreCaseOrderByIdAsc(name).orElseThrow(() -> ApiException.badRequest("Create location first: "+name));
     }
@@ -255,10 +364,16 @@ public class ShipmentService {
             s.setCurrentLatitude(src.getLatitude()); s.setCurrentLongitude(src.getLongitude());
         }
     }
-    private void record(Shipment s, LocalDateTime when) {
+    private void record(Shipment s, LocalDateTime when, String source) {
         ShipmentTracking t=new ShipmentTracking();
         t.setShipmentId(s.getId()); t.setLatitude(s.getCurrentLatitude()); t.setLongitude(s.getCurrentLongitude());
-        t.setRecordedAt(when); t.setStatus(s.getStatus()); tracking.saveAndFlush(t);
+        t.setRecordedAt(when); t.setStatus(s.getStatus()); t.setLocationSource(source); tracking.saveAndFlush(t);
+    }
+    private void recordStatus(Shipment s, String previous, String next, String reason, LocalDateTime when) {
+        ShipmentStatusHistory event = new ShipmentStatusHistory();
+        event.setShipmentId(s.getId()); event.setTrackingNumber(s.getTrackingNumber());
+        event.setPreviousStatus(previous); event.setNewStatus(next); event.setReason(reason); event.setRecordedAt(when);
+        statusHistory.save(event);
     }
     private ShipmentResponse dto(Shipment s) {
         return dto(s,catalog.requireLocation(s.getSourceId()),catalog.requireLocation(s.getDestinationId()),
@@ -274,6 +389,6 @@ public class ShipmentService {
         return new ShipmentResponse(s.getId(), s.getTrackingNumber(),src.getName(),dest.getName(),displayed,lat,lng,
             dest.getLatitude(),dest.getLongitude(),UtcTime.instant(s.getUpdatedAt()),path,s.getShipmentType(),
             src.getId(),dest.getId(),product.getId(),product.getName(),s.getQuantity(),UtcTime.instant(s.getCreatedAt()),
-            UtcTime.instant(s.getExpectedDeliveryAt()),UtcTime.instant(s.getDeliveredAt()),delayed,dest.getName(),s.getTrackingNumber().startsWith("DEMO-"));
+            UtcTime.instant(s.getExpectedDeliveryAt()),UtcTime.instant(s.getDeliveredAt()),delayed,dest.getName(),Boolean.TRUE.equals(s.getSimulated()) || s.getTrackingNumber().startsWith("DEMO-"));
     }
 }

@@ -16,6 +16,10 @@ class ShipmentServiceTest {
     private StockService stock;
     private ShipmentService service;
     private Shipment inbound;
+    private CustomerOrderRepository orders;
+    private PurchaseOrderRepository purchaseOrders;
+    private ShipmentStatusHistoryRepository statusHistory;
+    private FleetService fleet;
 
     @BeforeEach
     void setup() {
@@ -23,13 +27,22 @@ class ShipmentServiceTest {
         tracking=mock(ShipmentTrackingRepository.class);
         catalog=mock(CatalogService.class);
         stock=mock(StockService.class);
+        orders=mock(CustomerOrderRepository.class);
+        purchaseOrders=mock(PurchaseOrderRepository.class);
+        statusHistory=mock(ShipmentStatusHistoryRepository.class);
+        fleet=mock(FleetService.class);
         service=new ShipmentService(shipments,tracking,mock(LocationRepository.class),mock(ProductRepository.class),
-            catalog,stock,false,"Warehouse","Supplier","PAP-A4-001",1);
+            catalog,stock,orders,purchaseOrders,statusHistory,fleet,false,"Warehouse","Supplier","PAP-A4-001",1);
         inbound=new Shipment();
         inbound.setId(1L); inbound.setTrackingNumber("DM-TEST"); inbound.setShipmentType(ShipmentType.INBOUND);
         inbound.setProductId(2L); inbound.setSourceId(3L); inbound.setDestinationId(4L); inbound.setQuantity(25);
         inbound.setStatus(ShipmentStatus.IN_TRANSIT); inbound.setCurrentLatitude(12.0); inbound.setCurrentLongitude(77.0);
         inbound.setCreatedAt(UtcTime.now()); inbound.setUpdatedAt(UtcTime.now());
+        ShipmentRepository.ShipmentLinks links=mock(ShipmentRepository.ShipmentLinks.class);
+        when(links.getId()).thenReturn(1L);
+        when(links.getOrderId()).thenReturn(null);
+        when(links.getPurchaseOrderId()).thenReturn(null);
+        when(shipments.findLinksById(1L)).thenReturn(Optional.of(links));
         when(shipments.findLockedById(1L)).thenReturn(Optional.of(inbound));
         Location source=new Location(); source.setId(3L); source.setName("Supplier"); source.setLatitude(12.0); source.setLongitude(77.0);
         Location dest=new Location(); dest.setId(4L); dest.setName("Warehouse"); dest.setLatitude(13.0); dest.setLongitude(78.0);
@@ -49,7 +62,7 @@ class ShipmentServiceTest {
     @Test void receiveInboundOnlyOnce() {
         assertEquals(ShipmentStatus.DELIVERED,service.status(1L,ShipmentStatus.DELIVERED).status());
         assertEquals(ShipmentStatus.DELIVERED,service.status(1L,ShipmentStatus.DELIVERED).status());
-        verify(stock,times(1)).adjust(2L,25);
+        verify(stock,times(1)).receive(eq(2L),eq(25),any(StockReference.class));
         verify(tracking,times(1)).saveAndFlush(any(ShipmentTracking.class));
     }
 
@@ -70,7 +83,7 @@ class ShipmentServiceTest {
 
     @Test void demoArrivalRecordsOneFinalEventAndStops() {
         service=new ShipmentService(shipments,tracking,mock(LocationRepository.class),mock(ProductRepository.class),
-            catalog,stock,true,"Warehouse","Supplier","PAP-A4-001",1);
+            catalog,stock,orders,purchaseOrders,statusHistory,fleet,true,"Warehouse","Supplier","PAP-A4-001",1);
         inbound.setTrackingNumber("DEMO-TEST");
         inbound.setCurrentLatitude(12.95); inbound.setCurrentLongitude(77.95);
         var arrived=service.simulateStep(1L);
@@ -80,7 +93,7 @@ class ShipmentServiceTest {
         assertEquals(List.of(List.of(13.0,78.0)),arrived.path());
         assertEquals(arrived,service.simulateStep(1L));
         verify(tracking,times(1)).saveAndFlush(any(ShipmentTracking.class));
-        verify(stock,times(1)).adjust(2L,25);
+        verify(stock,times(1)).receive(eq(2L),eq(25),any(StockReference.class));
     }
 
     @Test void reconfirmOldDeliveryDoesNotReceiveStockAgain() {

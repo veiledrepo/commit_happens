@@ -1,6 +1,8 @@
 package com.dundermufflin.backend.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -33,5 +35,10 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(
             new ErrorResponse(409, "Operation conflicts with existing database records", Map.of()));
+    }
+    @ExceptionHandler({OptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> handleConcurrentUpdate(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+            new ErrorResponse(409, "Record changed or is busy; refresh and retry", Map.of()));
     }
 }
