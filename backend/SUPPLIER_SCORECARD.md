@@ -27,3 +27,25 @@ returns null rather than fabricated 0 or 100. Fewer than 3 measured orders is LO
 Null sorting values come last in both directions, ties break by supplier ID.
 Rank is display order, not a persisted value. All history is purchase-order based;
 legacy standalone inbound shipments have no reliable supplier identity and are not scored.
+
+## Recommendations and inventory integration
+
+GET /api/suppliers/recommendations?productId=1&mode=URGENT&requiredQuantity=500&deadlineDays=3
+Omitted quantity/deadline use the existing inventory forecast's restock quantity
+and stockout day, if available. Modes RELIABLE/BALANCED/URGENT use reliability
+weights 80/50/30% and speed weights 20/50/70%. Speed score = 100/(1+estimatedDays).
+Estimated days are the greater of configured lead time and rounded-up historical
+average. Only active suppliers with active offers and pickup locations qualify.
+An unknown or insufficient configured capacity, absent reliability history or
+missed deadline prevents automatic recommendation; warnings explain exclusions.
+Low sample size and configured-only ETA are visible warnings. None of these
+estimates is a guarantee of delivery or real-time capacity.
+
+Use recommendedSupplierId with the existing POST /api/purchase-orders to create
+a draft, then follow the existing lifecycle. No automatic purchase takes place.
+New partial/full PO receipts create missing mappings without overwriting or
+reactivating explicitly managed offerings. Standalone legacy restock remains
+backward compatible but does not contribute to supplier-specific scores.
+Product-scoped POST /api/ai/ask includes up to five ranked supplier candidates
+when AI is enabled. Global AI remains unchanged. No contacts, addresses or keys
+are sent in this extra context.

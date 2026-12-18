@@ -22,6 +22,7 @@ public class ShipmentService {
     private final StockService stock;
     private final CustomerOrderRepository orders;
     private final PurchaseOrderRepository purchaseOrders;
+    private final SupplierProductRepository supplierProducts;
     private final ShipmentStatusHistoryRepository statusHistory;
     private final FleetService fleet;
     private final boolean demoCompatibility;
@@ -32,7 +33,7 @@ public class ShipmentService {
     public ShipmentService(ShipmentRepository shipments, ShipmentTrackingRepository tracking,
         LocationRepository locations, ProductRepository products, CatalogService catalog, StockService stock,
         CustomerOrderRepository orders, PurchaseOrderRepository purchaseOrders,
-        ShipmentStatusHistoryRepository statusHistory, FleetService fleet,
+        ShipmentStatusHistoryRepository statusHistory, FleetService fleet, SupplierProductRepository supplierProducts,
         @Value("${app.demo.compatibility:false}") boolean demoCompatibility,
         @Value("${app.warehouse.name:Bengaluru Warehouse}") String defaultWarehouse,
         @Value("${app.supplier.name:Demo Paper Supplier}") String defaultSupplier,
@@ -40,7 +41,7 @@ public class ShipmentService {
         @Value("${app.demo.quantity:1}") int demoQuantity) {
         this.shipments=shipments; this.tracking=tracking; this.locations=locations; this.products=products;
         this.catalog=catalog; this.stock=stock; this.demoCompatibility=demoCompatibility;
-        this.orders=orders; this.purchaseOrders=purchaseOrders; this.statusHistory=statusHistory; this.fleet=fleet;
+        this.orders=orders; this.purchaseOrders=purchaseOrders; this.statusHistory=statusHistory; this.fleet=fleet; this.supplierProducts=supplierProducts;
         this.defaultWarehouse=defaultWarehouse; this.defaultSupplier=defaultSupplier;
         this.demoProductSku=demoProductSku; this.demoQuantity=demoQuantity;
     }
@@ -203,6 +204,7 @@ public class ShipmentService {
             po.setStatus(PurchaseOrderStatus.RECEIVED);
             po.setLastReceivedAt(now); po.setReceivedAt(now);
             purchaseOrders.save(po);
+            supplierProducts.recordReceipt(po.getSupplierId(), po.getProductId());
         } else if (s.getShipmentType()==ShipmentType.INBOUND) {
             stock.receive(s.getProductId(), s.getQuantity(), StockReference.shipment(s, "Inbound shipment received"));
         }

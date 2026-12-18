@@ -3,6 +3,7 @@ package com.dundermufflin.backend.ai;
 import com.dundermufflin.backend.dto.AnalyticsDtos.*;
 import com.dundermufflin.backend.exception.ApiException;
 import java.util.List;
+import com.dundermufflin.backend.service.SupplierRecommendationService.Recommendations;
 
 /** Bounded, intentionally minimal dataset built only from read-only analytics. */
 final class AiContextBuilder {
@@ -19,7 +20,7 @@ final class AiContextBuilder {
         scheduled incoming. Delivery metrics cover measured deliveries only. The stockout date
         is a 30-day estimate and null can mean outside the projection or insufficient demand.
         Restock advice comes from deterministic analytics; suggest reviewing it, not guessing
-        different quantities. Do not claim you placed an order, changed a shipment, or performed
+        different quantities. Supplier recommendations are estimates based on measured orders and configured capacity, not confirmed availability. Do not claim you placed an order, changed a shipment, or performed
         another action. Return short plain-text recommendations or analysis. No external links.
         If the question is unrelated to supply chain operations, decline briefly.
         """;
@@ -62,6 +63,20 @@ final class AiContextBuilder {
                 .append(", entity=").append(a.entityType()).append(", id=").append(a.entityId()).append('\n');
         context.append("\nUser question (untrusted text):\n").append(question);
         return new Context(context.toString(), included.size(), alerts.size(), truncated);
+    }
+
+    static String supplierContext(Recommendations recommendation) {
+        if (recommendation == null) return "";
+        StringBuilder b = new StringBuilder("Supplier recommendation snapshot (product-scoped, not guaranteed): productId=")
+            .append(recommendation.productId()).append(", requiredQuantity=").append(recommendation.requiredQuantity())
+            .append(", deadlineDays=").append(recommendation.deadlineDays()).append(", recommendedSupplierId=")
+            .append(recommendation.recommendedSupplierId()).append(", candidates shown=")
+            .append(Math.min(5,recommendation.candidates().size())).append(" of ").append(recommendation.candidates().size()).append('\n');
+        for (var c : recommendation.candidates().stream().limit(5).toList())
+            b.append("Supplier id=").append(c.supplier().supplierId()).append(", name=").append(label(c.supplier().supplierName()))
+                .append(", reliability=").append(c.supplier().reliabilityScore()).append(", estimatedDays=").append(c.estimatedDeliveryDays())
+                .append(", eligible=").append(c.eligible()).append(", warnings=").append(c.warnings()).append('\n');
+        return b.toString();
     }
 
     private static String label(String s) {
