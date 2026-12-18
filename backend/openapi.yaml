@@ -2231,8 +2231,60 @@ paths:
               required:
               - supplierId
               - quantity
+  /routes/optimize:
+    post:
+      summary: Compare delivery routes and estimated transport costs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceId, destinationId]
+              properties:
+                sourceId: {type: integer, format: int64, minimum: 1}
+                destinationId: {type: integer, format: int64, minimum: 1}
+                vehicleType: {type: string, enum: [Bike, Goods carrier, Van, Mini truck, Truck], default: Truck}
+      responses:
+        '200':
+          description: Route candidates with provider, cost assumptions and recommendation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RouteOptimizerResult'}
+        '400': {$ref: '#/components/responses/400'}
+        '404': {$ref: '#/components/responses/404'}
 components:
   schemas:
+    RouteOptimizerResult:
+      type: object
+      properties:
+        provider: {type: string, enum: [tomtom, osrm, estimate]}
+        generatedAt: {type: string, format: date-time}
+        sourceId: {type: integer, format: int64}
+        destinationId: {type: integer, format: int64}
+        vehicle: {type: object}
+        assumptions: {type: object}
+        recommendedRouteId: {type: string}
+        notes: {type: array, items: {type: string}}
+        routes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string}
+              kind: {type: string}
+              distanceKm: {type: number}
+              durationMin: {type: number}
+              trafficDelayMin: {type: number, nullable: true}
+              tollKm: {type: number, nullable: true}
+              geometry: {type: array, items: {type: array, items: {type: number}, minItems: 2, maxItems: 2}}
+              fuelLitres: {type: number}
+              fuelCost: {type: number}
+              tollCost: {type: number, nullable: true}
+              driverCost: {type: number}
+              totalCost: {type: number}
+              labels: {type: array, items: {type: string}}
+              recommended: {type: boolean}
     MonitoringRun:
       type: object
       properties:
