@@ -11,6 +11,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     Optional<PurchaseOrder> findByOrderNumberIgnoreCase(String orderNumber);
     boolean existsByOrderNumberIgnoreCaseAndIdNot(String orderNumber, Long id);
     List<PurchaseOrder> findBySupplierIdOrderByIdDesc(Long supplierId);
+    List<PurchaseOrder> findByProductId(Long productId);
     List<PurchaseOrder> findByProductIdAndStatusIn(Long productId, Collection<PurchaseOrderStatus> statuses);
     List<PurchaseOrder> findByStatusIn(Collection<PurchaseOrderStatus> statuses);
     long countByStatusIn(Collection<PurchaseOrderStatus> statuses);

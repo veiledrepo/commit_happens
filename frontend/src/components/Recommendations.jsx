@@ -1,7 +1,7 @@
 import { recommend, formatDate } from "../lib/inventoryMath.js";
 import RiskBadge from "./RiskBadge.jsx";
 
-export default function Recommendations({ items, busyId, onCreate, onSelect }) {
+export default function Recommendations({ items, busyId, onCreate, onSelect, onCompare }) {
   const actions = items
     .map((item) => ({ item, rec: recommend(item) }))
     .filter((a) => a.rec);
@@ -35,13 +35,16 @@ export default function Recommendations({ items, busyId, onCreate, onSelect }) {
               ? "Normal lead time is too slow, so this is expedited."
               : ""}
           </p>
-          <button
-            className="primary"
-            disabled={busyId === item.id}
-            onClick={() => onCreate(item, rec)}
-          >
-            {busyId === item.id ? "Creating..." : "Create restock shipment"}
-          </button>
+          <div className="rec-actions">
+            <button
+              className="primary"
+              disabled={busyId === item.id}
+              onClick={() => onCreate(item, rec)}
+            >
+              {busyId === item.id ? "Creating..." : "Create restock shipment"}
+            </button>
+            {onCompare && <button onClick={() => onCompare(item)}>Compare suppliers</button>}
+          </div>
         </li>
       ))}
     </ul>
