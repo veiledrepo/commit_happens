@@ -3,6 +3,7 @@ package com.dundermufflin.backend.ai;
 import com.dundermufflin.backend.dto.AiDtos.*;
 import com.dundermufflin.backend.exception.ApiException;
 import com.dundermufflin.backend.service.AnalyticsService;
+import com.dundermufflin.backend.service.SupplierRecommendationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,14 +18,15 @@ public class AiService {
     private static final Logger LOG = LoggerFactory.getLogger(AiService.class);
     private static final String INSIGHTS = "Summarize the top operational risks and suggest practical next actions.";
     private final AnalyticsService analytics;
+    private final SupplierRecommendationService suppliers;
     private final ObjectProvider<AiGateway> gateways;
     private final boolean enabled;
     // Limit simultaneous external calls per backend instance. Not a public rate limiter.
     private final Semaphore calls = new Semaphore(2);
 
-    public AiService(AnalyticsService analytics, ObjectProvider<AiGateway> gateways,
+    public AiService(AnalyticsService analytics, ObjectProvider<AiGateway> gateways, SupplierRecommendationService suppliers,
                      @Value("${app.ai.enabled:false}") boolean enabled) {
-        this.analytics = analytics; this.gateways = gateways; this.enabled = enabled;
+        this.analytics = analytics; this.suppliers = suppliers; this.gateways = gateways; this.enabled = enabled;
     }
 
     public AiStatus status() {
@@ -49,9 +51,14 @@ public class AiService {
             // Analytics owns a short read-only transaction. It ends before the LLM call.
             var snapshot = analytics.dashboard();
             var context = AiContextBuilder.build(snapshot, request.productId(), request.question().trim());
+            String supplemental = "";
+            if (request.productId() != null) {
+                var recommendation = suppliers.recommend(request.productId(), "BALANCED", null, null);
+                supplemental = AiContextBuilder.supplierContext(recommendation);
+            }
             String response;
             try {
-                response = gateway.answer(AiContextBuilder.SYSTEM, context.text());
+                response = gateway.answer(AiContextBuilder.SYSTEM, supplemental + context.text());
             } catch (RuntimeException failure) {
                 LOG.warn("AI request failed ({})", failure.getClass().getSimpleName());
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "AI provider could not answer; try again later");

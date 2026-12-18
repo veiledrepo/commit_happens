@@ -37,3 +37,7 @@ keep the hackathon instance private until access control is implemented.
 
 See [README.md](README.md) for supported profiles and isolated integration tests.
 The optional restock `expedite` flag defaults to false when omitted.
+
+Checkpoint 3 supplier scorecards, product offering management, and deadline-aware
+recommendations are documented in [SUPPLIER_SCORECARD.md](SUPPLIER_SCORECARD.md).
+The existing shipment, inventory, purchase-order and supplier CRUD contracts remain intact.

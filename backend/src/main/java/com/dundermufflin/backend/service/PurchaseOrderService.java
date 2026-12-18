@@ -22,12 +22,13 @@ public class PurchaseOrderService {
     private final CatalogService catalog;
     private final StockService stock;
     private final ShipmentService shipmentService;
+    private final SupplierProductRepository supplierProducts;
 
     public PurchaseOrderService(PurchaseOrderRepository orders, SupplierRepository suppliers,
                                 ShipmentRepository shipments, CatalogService catalog,
-                                StockService stock, ShipmentService shipmentService) {
+                                StockService stock, ShipmentService shipmentService, SupplierProductRepository supplierProducts) {
         this.orders = orders; this.suppliers = suppliers; this.shipments = shipments;
-        this.catalog = catalog; this.stock = stock; this.shipmentService = shipmentService;
+        this.catalog = catalog; this.stock = stock; this.shipmentService = shipmentService; this.supplierProducts=supplierProducts;
     }
 
     public record Command(String number, Long supplierId, Long productId, Integer quantity,
@@ -197,5 +198,6 @@ public class PurchaseOrderService {
         po.setLastReceivedAt(now);
         po.setStatus(cumulative == po.getQuantity() ? PurchaseOrderStatus.RECEIVED : PurchaseOrderStatus.PARTIALLY_RECEIVED);
         if (po.getStatus() == PurchaseOrderStatus.RECEIVED) po.setReceivedAt(now);
+        supplierProducts.recordReceipt(po.getSupplierId(), po.getProductId());
     }
 }

@@ -33,7 +33,7 @@ class ShipmentServiceTest {
         statusHistory=mock(ShipmentStatusHistoryRepository.class);
         fleet=mock(FleetService.class);
         service=new ShipmentService(shipments,tracking,mock(LocationRepository.class),mock(ProductRepository.class),
-            catalog,stock,orders,purchaseOrders,statusHistory,fleet,false,"Warehouse","Supplier","PAP-A4-001",1);
+            catalog,stock,orders,purchaseOrders,statusHistory,fleet,mock(SupplierProductRepository.class),false,"Warehouse","Supplier","PAP-A4-001",1);
         inbound=new Shipment();
         inbound.setId(1L); inbound.setTrackingNumber("DM-TEST"); inbound.setShipmentType(ShipmentType.INBOUND);
         inbound.setProductId(2L); inbound.setSourceId(3L); inbound.setDestinationId(4L); inbound.setQuantity(25);
@@ -84,7 +84,7 @@ class ShipmentServiceTest {
 
     @Test void demoArrivalRecordsOneFinalEventAndStops() {
         service=new ShipmentService(shipments,tracking,mock(LocationRepository.class),mock(ProductRepository.class),
-            catalog,stock,orders,purchaseOrders,statusHistory,fleet,true,"Warehouse","Supplier","PAP-A4-001",1);
+            catalog,stock,orders,purchaseOrders,statusHistory,fleet,mock(SupplierProductRepository.class),true,"Warehouse","Supplier","PAP-A4-001",1);
         inbound.setTrackingNumber("DEMO-TEST");
         inbound.setCurrentLatitude(12.95); inbound.setCurrentLongitude(77.95);
         var arrived=service.simulateStep(1L);

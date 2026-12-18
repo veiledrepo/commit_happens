@@ -168,4 +168,31 @@ class BackendApplicationTests {
             stock(product,100,0);
         } finally { pool.shutdownNow(); }
     }
+
+    @Test void supplierOfferingScorecardAndRecommendation() throws Exception {
+        String code=uuid();
+        long product=create("/products",Map.of("sku","CP3-"+code,"name","CP3 paper","unit","ream","available",100));
+        long location=location("Demo Paper Supplier");
+        long a=create("/suppliers",Map.of("name","CP3 A "+code,"locationId",location,"leadTimeDays",2,"status","Active"));
+        long b=create("/suppliers",Map.of("name","CP3 B "+code,"locationId",location,"leadTimeDays",4,"status","Active"));
+        call("PUT","/suppliers/"+b+"/products/"+product,Map.of("leadTimeDays",4,"maxOrderQuantity",100,"active",true),200);
+        long po=create("/purchase-orders",Map.of("number","CP3-"+code,"supplierId",a,"productId",product,"quantity",20,
+            "expected",LocalDate.now(ZoneOffset.UTC).plusDays(2).toString(),"status","Draft"));
+        status("/purchase-orders/"+po,"Sent"); status("/purchase-orders/"+po,"Shipped");
+        call("POST","/purchase-orders/"+po+"/receive",Map.of("received",10),200);
+        assertEquals(1,get("/suppliers/"+a+"/products").size());
+        call("POST","/purchase-orders/"+po+"/receive",Map.of("received",20),200);
+        call("PUT","/suppliers/"+a+"/products/"+product,Map.of("leadTimeDays",2,"maxOrderQuantity",100,"active",true),200);
+        var list=get("/suppliers/scorecard?productId="+product+"&sortBy=reliability&order=desc");
+        assertEquals(2,list.size()); assertEquals(a,list.get(0).path("supplierId").asLong());
+        assertEquals(100.0,list.get(0).path("reliabilityScore").asDouble());
+        assertTrue(list.get(1).path("reliabilityScore").isNull());
+        var recommendation=get("/suppliers/recommendations?productId="+product+"&mode=URGENT&requiredQuantity=50&deadlineDays=3");
+        assertEquals(a,recommendation.path("recommendedSupplierId").asLong());
+        var impossible=get("/suppliers/recommendations?productId="+product+"&requiredQuantity=500&deadlineDays=0");
+        assertTrue(impossible.path("recommendedSupplierId").isNull());
+        call("PUT","/suppliers/"+a+"/products/"+product,Map.of("active",false),200);
+        assertEquals(1,get("/suppliers/scorecard?productId="+product).size());
+        stock(product,120,0);
+    }
 }

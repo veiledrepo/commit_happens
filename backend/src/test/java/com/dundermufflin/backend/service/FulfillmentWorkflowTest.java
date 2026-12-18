@@ -130,10 +130,10 @@ class FulfillmentWorkflowTest {
 
         stock=new StockService(inventories,products,shipments,catalog,movements,poRepo);
         fleet=new FleetService(drivers,vehicles,shipments,catalog);
-        tracker=new ShipmentService(shipments,tracking,locations,products,catalog,stock,orderRepo,poRepo,statuses,fleet,
+        tracker=new ShipmentService(shipments,tracking,locations,products,catalog,stock,orderRepo,poRepo,statuses,fleet,mock(SupplierProductRepository.class),
                 false,"Warehouse","Supplier","PAP",1);
         sales=new OrderService(orderRepo,customers,shipments,catalog,stock,tracker);
-        procurement=new PurchaseOrderService(poRepo,suppliers,shipments,catalog,stock,tracker);
+        procurement=new PurchaseOrderService(poRepo,suppliers,shipments,catalog,stock,tracker,mock(SupplierProductRepository.class));
     }
 
     @Test void salesOrderReservesDispatchesAndCompletesExactlyOnce() {

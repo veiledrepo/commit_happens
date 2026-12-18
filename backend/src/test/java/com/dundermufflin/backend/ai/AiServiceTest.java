@@ -4,6 +4,7 @@ import com.dundermufflin.backend.dto.AiDtos.*;
 import com.dundermufflin.backend.dto.AnalyticsDtos.*;
 import com.dundermufflin.backend.exception.ApiException;
 import com.dundermufflin.backend.service.AnalyticsService;
+import com.dundermufflin.backend.service.SupplierRecommendationService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.junit.jupiter.api.Test;
 import java.time.*;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.*;
 
 class AiServiceTest {
     private final AnalyticsService analytics = mock(AnalyticsService.class);
+    private final SupplierRecommendationService suppliers = mock(SupplierRecommendationService.class);
     @SuppressWarnings("unchecked")
     private final ObjectProvider<AiGateway> gateways = mock(ObjectProvider.class);
     private final AiGateway gateway = mock(AiGateway.class);
@@ -38,16 +40,16 @@ class AiServiceTest {
         when(gateway.ready()).thenReturn(true);
         when(analytics.dashboard()).thenReturn(snapshot(List.of(product(1), product(2)), List.of(alert(1,"PRODUCT"), alert(2,"PRODUCT"), alert(3,"SHIPMENT"))));
         when(gateway.answer(anyString(), anyString())).thenReturn("Review the restock advice.");
-        return new AiService(analytics, gateways, true);
+        return new AiService(analytics, gateways, suppliers, true);
     }
     @Test void disabledStatusAndRequestDoNotTouchAnalyticsOrProvider() {
-        AiService ai=new AiService(analytics, gateways, false);
+        AiService ai=new AiService(analytics, gateways, suppliers, false);
         assertEquals(new AiStatus(false,false,State.DISABLED),ai.status());
         assertEquals(503,assertThrows(ApiException.class, () -> ai.insights()).getStatusCode().value());
         verifyNoInteractions(analytics, gateways, gateway);
     }
     @Test void enabledWithoutProviderIsUnavailableRatherThanCrashing() {
-        AiService ai=new AiService(analytics, gateways, true);
+        AiService ai=new AiService(analytics, gateways, suppliers, true);
         assertEquals(new AiStatus(true,false,State.NOT_CONFIGURED),ai.status());
         assertEquals(503,assertThrows(ApiException.class, () -> ai.insights()).getStatusCode().value());
         verifyNoInteractions(analytics, gateway);
@@ -122,5 +124,12 @@ class AiServiceTest {
             assertEquals("ok",second.get(5,TimeUnit.SECONDS).answer());
             assertEquals("ok",ai.insights().answer());
         } finally { finish.countDown(); pool.shutdownNow(); }
+    }
+    @Test void scopedRequestIncludesSupplierRecommendation() {
+        AiService ai=ready();
+        when(suppliers.recommend(1L,"BALANCED",null,null)).thenReturn(
+            new SupplierRecommendationService.Recommendations(1L,SupplierRecommendationService.Mode.BALANCED,20,2,null,"No supplier",List.of()));
+        ai.ask(new AskRequest("Which supplier?",1L));
+        verify(gateway).answer(anyString(),contains("recommendedSupplierId=null"));
     }
 }
