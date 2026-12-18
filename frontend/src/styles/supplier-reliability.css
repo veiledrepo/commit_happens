@@ -1,0 +1,48 @@
+/* Supplier reliability check (Suppliers page). Semantic variables only, so light and dark themes both work. */
+.sr { display: grid; gap: var(--sp-4); }
+.sr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-4); flex-wrap: wrap; }
+.sr-head h2 { margin-bottom: 2px; }
+a.button.sr-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-ctl); color: var(--color-text); text-decoration: none; }
+a.button.sr-back:hover { background: var(--color-elevated); }
+
+.sr-controls { margin: 0; align-items: flex-end; gap: var(--sp-3); }
+.sr-controls label { display: grid; gap: 4px; font-size: 12px; color: var(--color-text-2); }
+.sr-controls select { min-width: 200px; }
+.sr-controls > button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; cursor: pointer; }
+.sr-controls .pill { display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px 6px 10px; }
+.sr-x { border: 0; background: none; padding: 2px; display: grid; place-items: center; cursor: pointer; color: inherit; }
+
+.sr-sent { display: flex; gap: var(--sp-3); align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-ctl); background: color-mix(in srgb, var(--color-primary) 10%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.sr-sent.warn { background: color-mix(in srgb, var(--color-warning) var(--tint), transparent); border-color: color-mix(in srgb, var(--color-warning) 45%, transparent); }
+.sr-sent svg { margin-top: 2px; flex: none; color: var(--color-primary); }
+.sr-sent p { margin: 0; }
+.sr-sent code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--color-elevated); border: 1px solid var(--color-border); border-radius: 4px; padding: 1px 6px; }
+
+.sr-body { display: grid; gap: var(--sp-4); transition: opacity .15s; }
+.sr-body.busy { opacity: .55; }
+.sr-chart { border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 14px 16px 8px; }
+
+.sr-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-3); }
+.sr-card { border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 14px; display: grid; gap: 10px; background: var(--color-surface); }
+.sr-card.rec { border-color: var(--color-success); box-shadow: 0 0 0 1px var(--color-success) inset; }
+.sr-card-top { display: flex; align-items: center; gap: 10px; }
+.sr-rank { font-weight: 700; color: var(--color-text-2); min-width: 26px; }
+.sr-name { display: grid; flex: 1; min-width: 0; }
+.sr-card-top .pill { flex: none; }
+.sr-card-body { display: flex; align-items: center; gap: 14px; }
+.sr-donut { position: relative; flex: none; }
+.sr-donut-num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.05; }
+.sr-donut-num strong { font-size: 20px; font-weight: 700; }
+.sr-donut-num small { font-size: 10px; color: var(--color-text-2); }
+.sr-stats { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 22px; margin: 10px 0 0; justify-content: start; }
+.sr-stats div { display: grid; }
+.sr-stats dt { color: var(--color-text-2); font-size: 12px; }
+.sr-stats dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.sr-arrival { margin: 0; font-size: 13px; }
+.sr-arrival.ok { color: var(--color-success); }
+.sr-arrival.bad { color: var(--color-danger); }
+.rec-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .sr-controls select { min-width: 0; width: 100%; }
+}

@@ -51,6 +51,7 @@ export const MODULES = [
   },
   {
     key: "suppliers", group: "Procurement", label: "Suppliers", path: "/suppliers", seed: seed.suppliers,
+    panel: "supplier-reliability", // extra section above the table, see ResourcePage PANELS
     statusColors: { Active: G, Inactive: S },
     columns: [{ key: "name", label: "Supplier" }, { key: "contact", label: "Contact" }, { key: "city", label: "City" }, { key: "leadTimeDays", label: "Lead time (d)", type: "number" }, { key: "onTimeRate", label: "On-time %", type: "number" }, status()],
     fields: [{ key: "name", label: "Supplier", required: true }, { key: "contact", label: "Contact" }, { key: "phone", label: "Phone" }, { key: "city", label: "City" }, { key: "locationId", label: "Pickup location", type: "ref", ref: "supplierLocations" }, { key: "leadTimeDays", label: "Lead time (days)", type: "number" }, { key: "status", label: "Status", type: "select", options: ["Active", "Inactive"] }],

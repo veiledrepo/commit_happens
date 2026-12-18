@@ -21,6 +21,30 @@ export const orders = [
 export const suppliers = [
   { id: 1, name: "Demo Paper Supplier", contact: "P. Kulkarni", phone: "+91 98220 55001", city: "Pune", leadTimeDays: 4, onTimeRate: 92, status: "Active" },
   { id: 2, name: "InkWell Imports", contact: "M. Shah", phone: "+91 98220 55002", city: "Mumbai", leadTimeDays: 6, onTimeRate: 78, status: "Active" },
+  { id: 3, name: "Deccan Paper Mills", contact: "R. Patil", phone: "+91 98220 55003", city: "Hubballi", leadTimeDays: 3, onTimeRate: 62, status: "Active" },
+  { id: 4, name: "Kaveri Stationery Co.", contact: "A. Gowda", phone: "+91 98220 55004", city: "Mysuru", leadTimeDays: 7, onTimeRate: 96, status: "Active" },
+];
+// Which supplier can supply which product, with their track record for it. productId matches the
+// inventory/catalog product ids. MOCK ONLY: the backend answers this from purchase_orders (see SUPPLIER_RELIABILITY.md).
+//   onTimeRate / fillRate in %, orders = purchase orders the rates are based on.
+export const supplierProducts = [
+  { supplierId: 1, productId: 1, leadTimeDays: 4, onTimeRate: 94, fillRate: 97, completionRate: 94, maxOrderQuantity: 1000, orders: 18 },
+  { supplierId: 1, productId: 3, leadTimeDays: 5, onTimeRate: 91, fillRate: 96, completionRate: 94, maxOrderQuantity: 1000, orders: 12 },
+  { supplierId: 1, productId: 4, leadTimeDays: 6, onTimeRate: 90, fillRate: 95, completionRate: 94, maxOrderQuantity: 1000, orders: 9 },
+  { supplierId: 1, productId: 6, leadTimeDays: 6, onTimeRate: 93, fillRate: 98, completionRate: 94, maxOrderQuantity: 1000, orders: 7 },
+  { supplierId: 1, productId: 7, leadTimeDays: 5, onTimeRate: 89, fillRate: 94, completionRate: 94, maxOrderQuantity: 1000, orders: 5 },
+  { supplierId: 2, productId: 2, leadTimeDays: 6, onTimeRate: 80, fillRate: 90, completionRate: 82, maxOrderQuantity: 1000, orders: 10 },
+  { supplierId: 2, productId: 5, leadTimeDays: 5, onTimeRate: 76, fillRate: 88, completionRate: 82, maxOrderQuantity: 1000, orders: 8 },
+  { supplierId: 2, productId: 7, leadTimeDays: 7, onTimeRate: 74, fillRate: 85, completionRate: 82, maxOrderQuantity: 1000, orders: 6 },
+  { supplierId: 2, productId: 8, leadTimeDays: 4, onTimeRate: 79, fillRate: 92, completionRate: 82, maxOrderQuantity: 1000, orders: 11 },
+  { supplierId: 3, productId: 1, leadTimeDays: 3, onTimeRate: 62, fillRate: 78, completionRate: 65, maxOrderQuantity: 1000, orders: 9 },
+  { supplierId: 3, productId: 3, leadTimeDays: 3, onTimeRate: 58, fillRate: 74, completionRate: 65, maxOrderQuantity: 1000, orders: 6 },
+  { supplierId: 3, productId: 4, leadTimeDays: 4, onTimeRate: 66, fillRate: 80, completionRate: 65, maxOrderQuantity: 1000, orders: 5 },
+  { supplierId: 3, productId: 6, leadTimeDays: 3, onTimeRate: 64, fillRate: 79, completionRate: 65, maxOrderQuantity: 1000, orders: 4 },
+  { supplierId: 4, productId: 1, leadTimeDays: 7, onTimeRate: 97, fillRate: 99, completionRate: 97, maxOrderQuantity: 1000, orders: 14 },
+  { supplierId: 4, productId: 3, leadTimeDays: 7, onTimeRate: 96, fillRate: 98, completionRate: 97, maxOrderQuantity: 1000, orders: 10 },
+  { supplierId: 4, productId: 5, leadTimeDays: 8, onTimeRate: 95, fillRate: 97, completionRate: 97, maxOrderQuantity: 1000, orders: 6 },
+  { supplierId: 4, productId: 8, leadTimeDays: 6, onTimeRate: 94, fillRate: 98, completionRate: 97, maxOrderQuantity: 1000, orders: 7 },
 ];
 export const purchaseOrders = [
   { id: 1, number: "PO-3001", supplierId: 1, productId: 1, quantity: 500, expected: "2026-12-22", received: 0, status: "Shipped" },

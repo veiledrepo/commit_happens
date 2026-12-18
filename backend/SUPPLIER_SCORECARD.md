@@ -49,3 +49,14 @@ backward compatible but does not contribute to supplier-specific scores.
 Product-scoped POST /api/ai/ask includes up to five ranked supplier candidates
 when AI is enabled. Global AI remains unchanged. No contacts, addresses or keys
 are sent in this extra context.
+
+## Frontend scorecard view
+
+GET /api/suppliers/scorecard/view supports the frontend's three sorting modes:
+RELIABILITY, DELIVERY_TIME (estimated days), RELIABILITY_AND_TIME; ASC or DESC.
+Product, needByDays and requiredQuantity are optional; the latter two need a product.
+The wrapper echoes actual sorting, forecast-effective deadline and quantity, scoring
+weights, combined score, and recommendedSupplierId. Explicit deadline uses URGENT;
+otherwise BALANCED. The combined formula and deadline/capacity gating reuse the
+recommendation service. The list preserves unknown scores as null in both directions.
+No supplier is recommended in the all-products view. Existing REST contracts are unchanged.

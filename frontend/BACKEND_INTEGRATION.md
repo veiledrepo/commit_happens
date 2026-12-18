@@ -11,3 +11,5 @@ Live-mode notes:
 - Initial product stock is set only during creation; subsequent stock adjustments use the backend stock-movement endpoint. Fleet "On delivery" comes from backend assignment.
 - Configure `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8080/api` in your local .env and restart Vite. The checked-in example retains mock mode for offline demos.
 - Advanced partial receipt, fleet assignment, analytics and AI screens are not wired in this frontend version; their backend contracts are in `../backend/openapi.yaml`.
+
+Supplier reliability (Suppliers page panel): endpoint `GET /api/suppliers/scorecard/view`, response shape and scoring rules are in `SUPPLIER_RELIABILITY.md`.

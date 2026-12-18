@@ -37,13 +37,22 @@ public class SupplierRecommendationService {
         var pickupIds=locations.findByTypeIgnoreCaseOrderByIdAsc("SUPPLIER").stream().map(Location::getId).collect(Collectors.toSet());
         return rank(productId,selected,effectiveQuantity,effectiveDeadline,scores.list(productId,"reliability","desc"),pickupIds);
     }
+    static int estimatedDays(Scorecard s) {
+        return Math.max(s.configuredLeadTimeDays(),s.averageDeliveryDays()==null?0:(int)Math.ceil(s.averageDeliveryDays()));
+    }
+    static double speedWeight(Mode mode) {
+        return switch(mode) {case RELIABLE->.2;case BALANCED->.5;case URGENT->.7;};
+    }
+    static Double priority(Scorecard s, Mode mode) {
+        double weight=speedWeight(mode);
+        return s.reliabilityScore()==null?null:Math.round(100.0*((1-weight)*s.reliabilityScore()+weight*100.0/(1+estimatedDays(s))))/100.0;
+    }
     static Recommendations rank(Long productId, Mode mode, Integer quantity, Integer deadline, List<Scorecard> scores, Set<Long> pickupIds) {
-        double speedWeight=switch(mode) {case RELIABLE->.2;case BALANCED->.5;case URGENT->.7;};
         List<Candidate> candidates=new ArrayList<>();
         for (Scorecard s:scores) {
             if (!"ACTIVE".equals(s.status())) continue;
-            int delivery=Math.max(s.configuredLeadTimeDays(),s.averageDeliveryDays()==null?0:(int)Math.ceil(s.averageDeliveryDays()));
-            Double combined=s.reliabilityScore()==null?null:Math.round(100.0*((1-speedWeight)*s.reliabilityScore()+speedWeight*100.0/(1+delivery)))/100.0;
+            int delivery=estimatedDays(s);
+            Double combined=priority(s,mode);
             List<String> reasons=new ArrayList<>();
             if(s.sourceLocationId()==null||!pickupIds.contains(s.sourceLocationId())) reasons.add("NO_PICKUP_LOCATION");
             if(s.reliabilityScore()==null) reasons.add("NO_RELIABILITY_HISTORY");

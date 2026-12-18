@@ -2078,6 +2078,23 @@ paths:
               schema: {$ref: '#/components/schemas/SupplierRecommendations'}
         '400': {$ref: '#/components/responses/400'}
         '404': {$ref: '#/components/responses/404'}
+  /suppliers/scorecard/view:
+    get:
+      summary: Supplier UI scorecard with server-applied sort and product recommendation
+      parameters:
+        - {name: productId, in: query, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: sortBy, in: query, schema: {type: string, enum: [RELIABILITY, DELIVERY_TIME, RELIABILITY_AND_TIME], default: RELIABILITY}}
+        - {name: order, in: query, schema: {type: string, enum: [ASC, DESC], default: DESC}}
+        - {name: needByDays, in: query, schema: {type: integer, minimum: 0}}
+        - {name: requiredQuantity, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Sorted supplier rows and confirmed parameters; unknown metrics remain null
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierScorecardView'}
+        '400': {$ref: '#/components/responses/400'}
+        '404': {$ref: '#/components/responses/404'}
 components:
   schemas:
     CreateShipmentRequest:
@@ -3880,6 +3897,39 @@ components:
         recommendedSupplierId: {type: integer, format: int64, nullable: true}
         warning: {type: string, nullable: true}
         candidates: {type: array, items: {$ref: '#/components/schemas/SupplierCandidate'}}
+    SupplierScorecardView:
+      type: object
+      properties:
+        sortedBy: {type: string, enum: [RELIABILITY, DELIVERY_TIME, RELIABILITY_AND_TIME]}
+        order: {type: string, enum: [ASC, DESC]}
+        productId: {type: integer, format: int64, nullable: true}
+        needByDays: {type: integer, nullable: true}
+        requiredQuantity: {type: integer, nullable: true}
+        generatedAt: {type: string, format: date-time}
+        mode: {type: string, enum: [BALANCED, URGENT]}
+        weights: {type: object, additionalProperties: {type: number}}
+        combinedWeights: {type: object, additionalProperties: {type: number}}
+        recommendedSupplierId: {type: integer, format: int64, nullable: true}
+        warning: {type: string, nullable: true}
+        suppliers:
+          type: array
+          items:
+            type: object
+            properties:
+              supplierId: {type: integer, format: int64}
+              name: {type: string}
+              leadTimeDays: {type: integer}
+              averageDeliveryDays: {type: number, nullable: true}
+              onTimeRate: {type: number, nullable: true}
+              fillRate: {type: number, nullable: true}
+              completionRate: {type: number, nullable: true}
+              ordersConsidered: {type: integer, format: int64}
+              reliabilityScore: {type: number, nullable: true}
+              combinedScore: {type: number, nullable: true}
+              confidence: {type: string, enum: [NO_DATA, LOW_SAMPLE, MEASURED]}
+              rank: {type: integer}
+              recommended: {type: boolean}
+              warnings: {type: array, items: {type: string}}
   responses:
     '400':
       description: Invalid input

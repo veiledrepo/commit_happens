@@ -111,7 +111,7 @@ input:disabled { font: inherit; padding: 7px 8px; border: 1px solid var(--line);
 .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); text-align: left; font-weight: 600; }
 button.link:hover { background: none; text-decoration: underline; }
-.recs .primary { justify-self: start; margin-top: 4px; }
+.recs .primary { margin-top: 0; }
 
 @media (max-width: 900px) {
   .inv-grid { grid-template-columns: 1fr; }
