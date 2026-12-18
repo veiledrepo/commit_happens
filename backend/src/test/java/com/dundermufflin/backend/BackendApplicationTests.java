@@ -245,4 +245,20 @@ class BackendApplicationTests {
         call("GET","/monitoring/alerts?status=unknown",null,400);
         call("GET","/monitoring/history?limit=501",null,400);
     }
+    @Test void routeOptimizerContract() throws Exception {
+        var locations=get("/locations");
+        long from=locations.get(0).path("id").asLong();
+        long to=0;
+        for(var loc:locations)if(loc.path("id").asLong()!=from &&
+            (loc.path("latitude").asDouble()!=locations.get(0).path("latitude").asDouble() ||
+             loc.path("longitude").asDouble()!=locations.get(0).path("longitude").asDouble())) {to=loc.path("id").asLong();break;}
+        assertTrue(to>0);
+        var result=call("POST","/routes/optimize",Map.of("sourceId",from,"destinationId",to,"vehicleType","Van"),200);
+        assertEquals("estimate",result.path("provider").asString());
+        assertEquals(from,result.path("sourceId").asLong());
+        assertTrue(result.path("routes").get(0).path("recommended").asBoolean());
+        assertTrue(result.path("routes").get(0).path("tollKm").isNull());
+        call("POST","/routes/optimize",Map.of("sourceId",from,"destinationId",from),400);
+        call("POST","/routes/optimize",Map.of("sourceId",from,"destinationId",to,"vehicleType","plane"),400);
+    }
 }

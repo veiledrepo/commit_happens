@@ -23,6 +23,8 @@ final class IsolatedTestDatabase {
         properties.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         properties.add("app.ai.enabled", () -> false);
         properties.add("app.monitoring.enabled", () -> false);
+        properties.add("app.routing.osrm-enabled", () -> false);
+        properties.add("app.routing.tomtom-key", () -> "");
         properties.add("app.demo.auto-move", () -> false);
         properties.add("app.warehouse.name", () -> "Bengaluru Warehouse");
         properties.add("app.supplier.name", () -> "Demo Paper Supplier");
