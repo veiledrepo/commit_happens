@@ -206,4 +206,43 @@ class BackendApplicationTests {
         assertEquals(1,get("/suppliers/scorecard?productId="+product).size());
         stock(product,120,0);
     }
+    @Test void monitoringLifecycleAndApproval() throws Exception {
+        String code=uuid();
+        long product=create("/products",Map.of("sku","CP4-"+code,"name","CP4 paper","unit","ream","available",100,"reorderLevel",50));
+        long supplier=create("/suppliers",Map.of("name","CP4 supplier "+code,"locationId",location("Demo Paper Supplier"),"leadTimeDays",2,"status","Active"));
+        long history=create("/purchase-orders",Map.of("number","CP4-"+code,"supplierId",supplier,"productId",product,"quantity",10,
+            "expected",LocalDate.now(ZoneOffset.UTC).plusDays(2).toString(),"status","Draft"));
+        status("/purchase-orders/"+history,"Sent"); status("/purchase-orders/"+history,"Shipped");
+        call("POST","/purchase-orders/"+history+"/receive",Map.of("received",10),200);
+        call("PUT","/suppliers/"+supplier+"/products/"+product,Map.of("leadTimeDays",2,"maxOrderQuantity",1000,"active",true),200);
+        call("PUT","/inventory/"+product,Map.of("onHand",40,"dailyUse",10,"leadTimeDays",5),200);
+        assertEquals("SUCCESS",call("POST","/monitoring/run",null,200).path("status").asString());
+        long alertId=0;
+        for(var alert:get("/monitoring/alerts?limit=500")) if(alert.path("entityId").asLong()==product&&alert.path("type").asString().equals("STOCKOUT_RISK")) {
+            alertId=alert.path("id").asLong(); assertEquals("CRITICAL",alert.path("severity").asString());
+        }
+        assertTrue(alertId>0);
+        var rec=find(get("/monitoring/recommendations?limit=500"),"productId",product);
+        long recId=rec.path("id").asLong();
+        int qty=rec.path("quantity").asInt();
+        assertEquals(supplier,rec.path("supplierId").asLong());
+        call("POST","/monitoring/run",null,200);
+        assertEquals(recId,find(get("/monitoring/recommendations?limit=500"),"productId",product).path("id").asLong());
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM inventory_alerts WHERE alert_key=? AND status='OPEN'",Integer.class,"STOCKOUT_RISK:"+product));
+        call("POST","/monitoring/recommendations/"+recId+"/approve",Map.of("supplierId",supplier,"quantity",qty+1),409);
+        var approved=call("POST","/monitoring/recommendations/"+recId+"/approve",Map.of("supplierId",supplier,"quantity",qty),200);
+        long po=approved.path("purchaseOrderId").asLong();
+        assertTrue(po>0); assertEquals("APPROVED",approved.path("status").asString());
+        assertEquals(po,call("POST","/monitoring/recommendations/"+recId+"/approve",Map.of("supplierId",supplier,"quantity",qty),200).path("purchaseOrderId").asLong());
+        assertEquals("Draft",get("/purchase-orders/"+po).path("status").asString());
+        call("POST","/monitoring/run",null,200);
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM restock_recommendations WHERE product_id=? AND status='PENDING'",Integer.class,product));
+        call("PUT","/inventory/"+product,Map.of("onHand",500,"dailyUse",10,"leadTimeDays",5),200);
+        call("POST","/monitoring/run",null,200);
+        assertEquals("RESOLVED",find(get("/monitoring/alerts?status=RESOLVED&limit=500"),"id",alertId).path("status").asString());
+        assertEquals("SUCCESS",get("/monitoring/status").path("lastRun").path("status").asString());
+        assertTrue(get("/monitoring/history?limit=2").size()<=2);
+        call("GET","/monitoring/alerts?status=unknown",null,400);
+        call("GET","/monitoring/history?limit=501",null,400);
+    }
 }

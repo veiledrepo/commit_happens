@@ -34,6 +34,10 @@ public class SupplierRecommendationService {
         var forecast=analytics.inventory(productId);
         Integer effectiveQuantity=quantity!=null?quantity:forecast.recommendation()==null?null:forecast.recommendation().quantity();
         Integer effectiveDeadline=deadline!=null?deadline:forecast.stockoutDay();
+        return recommendForForecast(productId,selected,effectiveQuantity,effectiveDeadline);
+    }
+    // Monitoring already has a forecast snapshot. Avoid recalculating the full inventory for every product.
+    public Recommendations recommendForForecast(Long productId, Mode selected, Integer effectiveQuantity, Integer effectiveDeadline) {
         var pickupIds=locations.findByTypeIgnoreCaseOrderByIdAsc("SUPPLIER").stream().map(Location::getId).collect(Collectors.toSet());
         return rank(productId,selected,effectiveQuantity,effectiveDeadline,scores.list(productId,"reliability","desc"),pickupIds);
     }
