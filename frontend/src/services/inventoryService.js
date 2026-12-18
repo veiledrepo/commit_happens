@@ -14,7 +14,7 @@ export const toInventoryItem = (api) => ({
   dailyUse: api.dailyUse ?? 0,
   leadTimeDays: api.leadTimeDays ?? 0,
   // Stock already on the way: comes from INBOUND shipments that are not delivered yet.
-  inbound: (api.inbound ?? []).map((i) => ({ shipmentId: i.shipmentId, quantity: i.quantity, etaDays: i.etaDays })),
+  inbound: (api.inbound ?? []).map((i) => ({ shipmentId: i.shipmentId, quantity: i.quantity, etaDays: i.etaDays, expectedDeliveryAt: i.expectedDeliveryAt })),
 });
 
 // GET /api/inventory

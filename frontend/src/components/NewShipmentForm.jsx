@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Route } from "lucide-react";
 
 const SENDERS = ["WAREHOUSE", "DISTRIBUTION_CENTER"];
 const ETA_DAYS = [1, 2, 3, 4, 5, 6, 7];
@@ -26,6 +27,9 @@ export default function NewShipmentForm({ catalog, busy, onCreate }) {
     if (!valid) return;
     onCreate({ sourceId: Number(source), destinationId: Number(destination), productId: Number(product), quantity: qty, etaDays: Number(etaDays) });
   };
+
+  // Hands the chosen From and To to the Delivery routes page (#/routes), which finds the best road between them.
+  const planRoute = () => { window.location.hash = `#/routes?${new URLSearchParams({ from: source, to: destination })}`; };
 
   return (
     <form className="new-form" onSubmit={submit}>
@@ -62,6 +66,10 @@ export default function NewShipmentForm({ catalog, busy, onCreate }) {
       {!valid && quantity !== "" && <small>Quantity must be a whole number above 0.</small>}
       <button type="submit" className="primary" disabled={busy || !valid}>
         {busy ? "Sending..." : "Send shipment"}
+      </button>
+      <button type="button" disabled={!source || !destination} onClick={planRoute}
+        title="Open the route planner with this From and To already filled in">
+        <Route size={16} aria-hidden="true" /> Plan delivery route
       </button>
     </form>
   );

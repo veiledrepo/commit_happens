@@ -1,6 +1,7 @@
 import { checkHealth, API_URL } from "../services/http.js";
 import usePolling from "../hooks/usePolling.js";
 import ThemeToggle from "./ThemeToggle.jsx";
+import AlertBell from "./AlertBell.jsx";
 import { navItem } from "../routes.js";
 
 function DataStatus() {
@@ -21,6 +22,7 @@ export default function TopBar({ page }) {
       <div className="topbar-right">
         <span className="muted">{today}</span>
         <DataStatus />
+        <AlertBell />
         <ThemeToggle />
         <span className="user" title="Signed-in role"><span className="avatar" aria-hidden="true">M</span>Operations Manager</span>
       </div>

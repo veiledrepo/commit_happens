@@ -8,17 +8,22 @@ import Dashboard from "./pages/Dashboard.jsx";
 import ManagerDashboard from "./pages/ManagerDashboard.jsx";
 import ResourcePage from "./pages/ResourcePage.jsx";
 import { ToastProvider } from "./context/Toast.jsx";
+import { InventoryMonitorProvider } from "./context/InventoryMonitor.jsx";
 import { activeKey } from "./routes.js";
 import { moduleByKey } from "./modules/index.js";
 
 // Loaded only when opened, so the chart library doesn't slow the other pages.
 const Inventory = lazy(() => import("./pages/Inventory.jsx"));
+const RoutePlanner = lazy(() => import("./pages/RoutePlanner.jsx"));
 
 // Routes keep the old #/ URLs, so existing links and bookmarks still work.
 const idParam = (id) => (id ? Number(id) : null);
 const TrackerRoute = () => <Dashboard focusId={idParam(useParams().id)} />;
 const InventoryRoute = () => (
   <Suspense fallback={<p className="empty">Loading inventory...</p>}><Inventory focusId={idParam(useParams().id)} /></Suspense>
+);
+const RoutesRoute = () => (
+  <Suspense fallback={<p className="empty">Loading route planner...</p>}><RoutePlanner /></Suspense>
 );
 const ModuleRoute = () => {
   const { key } = useParams();
@@ -47,6 +52,7 @@ function Shell() {
             <Route path="/home" element={<Home />} />
             <Route path="/tracker/:id?" element={<TrackerRoute />} />
             <Route path="/inventory/:id?" element={<InventoryRoute />} />
+            <Route path="/routes" element={<RoutesRoute />} />
             <Route path="/m/:key" element={<ModuleRoute />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
@@ -58,5 +64,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <HashRouter><ToastProvider><Shell /></ToastProvider></HashRouter>;
+  return <HashRouter><ToastProvider><InventoryMonitorProvider><Shell /></InventoryMonitorProvider></ToastProvider></HashRouter>;
 }

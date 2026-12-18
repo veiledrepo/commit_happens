@@ -1,20 +1,13 @@
 // Numbers for the "Track a shipment" overview page, plus the tracking-number search.
 import { useState } from "react";
-import usePolling from "./usePolling.js";
-import { getShipments, getShipmentByTracking, currentTime } from "../services/shipmentService.js";
-import { getInventory } from "../services/inventoryService.js";
-import { forecast } from "../lib/inventoryMath.js";
-
-const loadOverview = async () => {
-  const [shipments, inventory] = await Promise.all([getShipments(), getInventory()]);
-  return { shipments, inventory, now: currentTime() };
-};
+import { getShipmentByTracking, currentTime } from "../services/shipmentService.js";
+import { useMonitor } from "../context/InventoryMonitor.jsx";
 
 export function useOverview() {
-  const { data, error, loading } = usePolling(loadOverview, 5000);
-  if (!data) return { data: null, error, loading };
-  const { items } = forecast(data.inventory, data.shipments);
-  const active = data.shipments.filter((s) => s.status !== "DELIVERED");
+  const { items, shipments, error, loading } = useMonitor();
+  if (loading) return { data: null, error, loading };
+  const data = { shipments, now: currentTime() };
+  const active = shipments.filter((s) => !["DELIVERED", "CANCELLED"].includes(s.status));
   return {
     data, error, loading, now: data.now, active,
     delayed: active.filter((s) => s.status === "DELAYED"),

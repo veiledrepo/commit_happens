@@ -1,26 +1,26 @@
 import { api } from "../services/registry.js";
 import usePolling from "../hooks/usePolling.js";
-import { getShipments, currentTime } from "../services/shipmentService.js";
-import { getInventory } from "../services/inventoryService.js";
-import { forecast } from "../lib/inventoryMath.js";
+import { currentTime } from "../services/shipmentService.js";
 import { fromNow } from "../lib/format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
-import RiskBadge from "../components/RiskBadge.jsx";
+import { useMonitor } from "../context/InventoryMonitor.jsx";
+import { alertHref, SEVERITY } from "../lib/alerts.js";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 
 const load = async () => {
-  const [shipments, inventory, orders, products, pos, drivers, vehicles] = await Promise.all([getShipments(), getInventory(), api.orders.list(), api.products.list(), api["purchase-orders"].list(), api.drivers.list(), api.vehicles.list()]);
-  return { shipments, inventory, orders, products, pos, drivers, vehicles, now: currentTime() };
+  const [orders, products, pos, drivers, vehicles] = await Promise.all([api.orders.list(), api.products.list(), api["purchase-orders"].list(), api.drivers.list(), api.vehicles.list()]);
+  return { orders, products, pos, drivers, vehicles, now: currentTime() };
 };
 
 export default function ManagerDashboard() {
   const { data, error, loading, reload } = usePolling(load, 5000);
-  if (loading) return <p className="empty">Loading dashboard...</p>;
+  const { alerts, items, shipments, error: monitorError, loading: monitorLoading, status } = useMonitor(); // same live alerts as the bell in the top bar
+  const stockAlerts = alerts.filter((a) => !["RESTOCK_DELAYED", "SHIPMENT_DELAYED"].includes(a.kind)); // delayed restocks are listed below as shipments
+  if (loading || monitorLoading) return <p className="empty">Loading dashboard...</p>;
   if (!data) return <div className="error">{error} <button onClick={reload}>Retry</button></div>;
 
-  const { shipments, now } = data;
-  const { items } = forecast(data.inventory, shipments);
-  const active = shipments.filter((s) => s.status !== "DELIVERED");
+  const { now } = data;
+  const active = shipments.filter((s) => !["DELIVERED", "CANCELLED"].includes(s.status));
   const delayed = active.filter((s) => s.status === "DELAYED");
   const inbound = active.filter((s) => s.type === "INBOUND");
   const outbound = active.filter((s) => s.type === "OUTBOUND");
@@ -50,7 +50,7 @@ export default function ManagerDashboard() {
     { name: "Inbound", value: inbound.length, color: "#2f855a" },
     { name: "Outbound", value: outbound.length, color: "#1d6fd8" },
     { name: "Delayed", value: delayed.length, color: "#c2410c" },
-    { name: "Delivered", value: shipments.length - active.length, color: "#64748b" },
+    { name: "Delivered", value: shipments.filter(s => s.status === "DELIVERED").length, color: "#64748b" },
   ];
   const riskColor = { CRITICAL: "#b91c1c", HIGH: "#b45309", OK: "#2f855a" };
 
@@ -64,6 +64,35 @@ export default function ManagerDashboard() {
         </div>
       </div>
       {error && <div className="error">{error}</div>}
+      {monitorError && <div className="error">{monitorError}</div>}
+      {status && (!status.enabled || status.lastRun?.status !== "SUCCESS") && <div className="notice">Server monitoring is paused or has not completed a successful scan.</div>}
+
+      <section className="panel">
+        <h2>Operational alerts <small className="muted">(live, most urgent first)</small></h2>
+        {delayed.length === 0 && stockAlerts.length === 0 ? <p className="empty">No alerts right now.</p> : (
+          <ul className="attention">
+            {stockAlerts.filter((a) => a.severity === "critical").map((a) => (
+              <li key={a.id}><a href={alertHref(a)}>
+                <span className="badge" style={{ "--c": SEVERITY[a.severity].color }}><i /> {SEVERITY[a.severity].label}</span>
+                <span><strong>{a.title}</strong><small className="sub">{a.summary}</small></span>
+              </a></li>
+            ))}
+            {delayed.map((s) => (
+              <li key={`s${s.id}`}><a href={`#/tracker/${s.id}`}>
+                <StatusBadge status={s.status} />
+                <span><strong>{s.trackingNumber}</strong> {s.origin} to {s.destination}
+                  <small className="sub">Due {fromNow(s.expectedDeliveryAt, now) ?? "date not set"}</small></span>
+              </a></li>
+            ))}
+            {stockAlerts.filter((a) => a.severity !== "critical").map((a) => (
+              <li key={a.id}><a href={alertHref(a)}>
+                <span className="badge" style={{ "--c": SEVERITY[a.severity].color }}><i /> {SEVERITY[a.severity].label}</span>
+                <span><strong>{a.title}</strong><small className="sub">{a.summary}</small></span>
+              </a></li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="kpi-grid">
         {kpis.map((k) => (
@@ -75,7 +104,7 @@ export default function ManagerDashboard() {
 
       <div className="dash-grid">
         <section className="panel">
-          <h2>Days of stock cover by product <small className="muted">(calculated from on-hand ÷ forecast daily use)</small></h2>
+          <h2>Days of stock cover by product <small className="muted">(based on forecast daily use)</small></h2>
           <div style={{ height: 260 }}>
             <ResponsiveContainer>
               <BarChart data={cover} margin={{ left: -10 }}>
@@ -105,28 +134,6 @@ export default function ManagerDashboard() {
           </div>
         </section>
       </div>
-
-      <section className="panel">
-        <h2>Operational alerts</h2>
-        {delayed.length === 0 && atRisk.length === 0 ? <p className="empty">No alerts right now.</p> : (
-          <ul className="attention">
-            {delayed.map((s) => (
-              <li key={`s${s.id}`}><a href={`#/tracker/${s.id}`}>
-                <StatusBadge status={s.status} />
-                <span><strong>{s.trackingNumber}</strong> {s.origin} to {s.destination}
-                  <small className="sub">Due {fromNow(s.expectedDeliveryAt, now) ?? "date not set"}</small></span>
-              </a></li>
-            ))}
-            {atRisk.map((i) => (
-              <li key={`p${i.id}`}><a href={`#/inventory/${i.id}`}>
-                <RiskBadge risk={i.risk} />
-                <span><strong>{i.name}</strong>
-                  <small className="sub">{i.stockoutDate ? `Forecast to run out ${i.stockoutDate} (estimate)` : "At reorder point"}</small></span>
-              </a></li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
