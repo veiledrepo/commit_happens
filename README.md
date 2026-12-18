@@ -1,34 +1,72 @@
-# Dunder Mifflin Supply Chain
+# Dunder Mifflin Supply Chain Optimizer
 
-Team **Commit Happens**, Branch Wars: Code Edition hackathon, **Path 4: The Dunder Mifflin Supply Chain Disaster**.
+**Team Commit Happens | Branch Wars: Code Edition | Path 4 — The Dunder Mifflin Supply Chain Disaster**
 
-A web app that tracks every paper shipment on a live map and predicts stock shortages, then restocks them in one click. A restock order becomes a shipment on the tracker, and its stock is added when it is delivered.
+**Version 1.0 — Hackathon milestone** (documentation label, not a Git release tag).
 
-## What it does
+An integrated supply-chain management application for tracking paper shipments, predicting inventory shortages, evaluating suppliers and optimizing delivery routes. All four checkpoints are integrated into `main`.
 
-| Checkpoint | Memo | What we built |
+## Features
+
+| Checkpoint | Challenge | Implementation |
 |---|---|---|
-| 1. The Shipment Tracker | Real-time shipment tracking | Live map, shipment list, details, create, delay, deliver and cancel shipments, search by tracking number |
-| 2. The Inventory Predictor | Predict shortages and recommend restocking | Daily-use forecast, stockout dates, risk levels, 30-day stock chart, restock recommendations that create tracked shipments |
+| CP1 — Shipment Tracker | Track shipments | Interactive map, tracking-number search, shipment status and GPS history, delivery and cancellation workflows |
+| CP2 — Inventory Predictor | Anticipate shortages | Stock availability, reservations, demand forecasts, stockout risk, 30-day projections and restocking |
+| CP3 — Supplier Scorecard | Evaluate supplier performance | Product-specific supplier offerings, historical on-time delivery, fulfilment and completion metrics, reliability and urgency-aware recommendations |
+| CP4 — Smart Warehouse & Supply Chain Optimizer | Automate monitoring and optimize routes | Server-side stock monitoring, persistent alerts, draft purchase-order approvals, route comparison by time, distance, fuel and estimated cost |
 
-### Pages
+The application also manages customers, suppliers, products, sales orders, purchase orders, drivers and vehicles. The interface supports light and dark themes.
 
-- **Home**: counts of active, delayed and incoming shipments and products to restock, a "Needs attention" list, and tracking-number search.
-- **Tracker**: the shipment list, map, details and a form to send stock.
-- **Inventory**: stock, forecast, chart and restock recommendations.
+## Technology stack
 
-The header shows where data comes from (demo data, live backend or backend offline). The footer links to this repository.
-
-## Tech stack
-
-| Part | Technology |
+| Layer | Technologies |
 |---|---|
-| Frontend | React 19, Vite, Leaflet (map), Recharts (chart) |
-| Backend | Java 17, Spring Boot 4.2, REST API |
-| Database | PostgreSQL (Supabase), Liquibase migrations, Spring Data JPA |
-| Teamwork | Git, GitHub, feature branches, pull requests |
+| Frontend | React 19, Vite, React Router, Leaflet, React Leaflet, Recharts, Lucide |
+| Backend | Java 17, Spring Boot 4.2, Spring MVC REST APIs, Maven |
+| Persistence | PostgreSQL (Supabase), Spring Data JPA, Hibernate, Liquibase |
+| Routing | TomTom (optional server-side key), OSRM, clearly labelled approximate fallback |
+| AI | Spring AI 2.1, optional OpenAI-compatible provider, read-only operational advice |
+| Collaboration | Git, GitHub, feature branches, pull requests and integration testing |
 
-## Run the frontend (demo data, no backend needed)
+## Architecture
+
+```mermaid
+flowchart TD
+    U[Manager / operator] --> F[React frontend]
+    F -->|REST JSON / polling| B[Spring Boot API]
+    B --> S[Business services]
+    S --> D[(PostgreSQL / Supabase)]
+    M[Monitoring scheduler] --> S
+    S --> R[Routing provider]
+    S --> A[Optional Spring AI gateway]
+    L[Liquibase migrations] --> D
+```
+
+Controllers handle requests, services enforce business rules, repositories access persistent data and DTOs define the API contract. Live-mode calculations and approvals are server-authoritative; the frontend displays the results.
+
+## How the checkpoints work together
+
+1. Orders and shipments update stock reservations, delivery status and tracking information.
+2. Inventory analytics use available stock, demand, lead time and expected inbound supply to identify shortages.
+3. Supplier scorecards compare historical delivery performance and product-specific offerings. Missing history is reported rather than assigned a fabricated score.
+4. The monitoring scheduler detects risks, records alerts and proposes restocking. Approving a valid recommendation creates a **draft purchase order**, not an automatic dispatch or receipt.
+5. The route planner compares delivery alternatives for a selected vehicle. Fuel, toll and driver costs are estimates; unavailable toll information is excluded and approximate routes are labelled.
+
+Monitoring runs without a browser, normally every 30 seconds and sooner after relevant API changes. The frontend polls approximately every five seconds. This is near-real-time polling, not a WebSocket feed.
+
+## Getting started
+
+Prerequisites: Git, JDK 17, a Node.js version supported by Vite 8, npm and (for live mode) PostgreSQL connection details.
+
+```bash
+git clone https://github.com/veiledrepo/commit_happens.git
+cd commit_happens
+git switch main
+```
+
+### Option A — Frontend demo
+
+In PowerShell:
 
 ```powershell
 cd frontend
@@ -36,93 +74,130 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open http://localhost:5173. Demo mode is an in-memory copy of the backend: the same JSON and the same stock rules. Demo time runs 1 hour per second, so shipments move and arrive while you watch. Data resets when the page reloads.
+Open http://localhost:5173. Use demo mode (`VITE_USE_MOCK=true`) for simulated data without a backend. Demo data resets on reload.
 
-## Run with the real backend
+### Option B — Live backend and frontend
 
-1. Agree with the team before changing the shared database. Migration 007 adds a supplier and starting stock only if they are missing.
-2. In `backend`, in PowerShell:
+In a backend PowerShell terminal:
 
 ```powershell
-$env:DB_URL="jdbc:postgresql://<host>:5432/postgres?sslmode=require"
-$env:DB_USER="<user>"
-$env:DB_PASSWORD="<password>"
-$env:LIQUIBASE_ENABLED="true"   # only when the team agrees to run migrations
+cd backend
+$env:SPRING_PROFILES_ACTIVE="dev"
+$env:DB_URL="jdbc:postgresql://<pooler-host>:5432/postgres?sslmode=require"
+$env:DB_USER="<pooler-username>"
+$env:DB_PASSWORD="<database-password>"
+$env:LIQUIBASE_ENABLED="true"
 .\mvnw.cmd spring-boot:run
 ```
 
-3. Check http://localhost:8080/api/health shows `"status":"UP"`.
-4. Create `frontend/.env` (never commit it):
+Enable Liquibase only for an agreed schema migration, including migration 016 for monitoring. Once migrated, restart with `LIQUIBASE_ENABLED=false`. Keep Hibernate schema validation enabled. Never run destructive schema updates against the shared database.
 
-```
+Check http://localhost:8080/api/health.
+
+Create a local `frontend/.env`:
+
+```dotenv
 VITE_USE_MOCK=false
 VITE_API_URL=http://localhost:8080/api
 ```
 
-5. Restart `npm.cmd run dev`. The header should say **Live: backend connected**.
+In a separate PowerShell terminal:
 
-## API endpoints the frontend uses
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
 
-| Endpoint | Used for | How often |
-|---|---|---|
-| `GET /api/health` | Header status | Every 30 s |
-| `GET /api/locations`, `GET /api/products` | Map places and form choices | Once, then cached |
-| `GET /api/shipments` | Tracker, Home, Inventory delay check | Every 3 s on Tracker, 5 s elsewhere |
-| `GET /api/shipments/tracking-number/{n}` | Home search | On search |
-| `POST /api/shipments` | Send stock (deducts it straight away) | On submit |
-| `PUT /api/shipments/{id}/status` | Mark delayed, resume, delivered | On click |
-| `DELETE /api/shipments/{id}` | Cancel (outbound stock is returned) | On click |
-| `GET /api/inventory` | Inventory and Home | Every 5 s |
-| `POST /api/restock-shipments` | Create restock shipment | On click |
+Open http://localhost:5173 and confirm the backend-connected indicator. Restart Vite after changing its environment.
 
-Not called by the frontend: `/api/alerts` (delays are already in each shipment), `/api/shipments/{id}/tracking` (the route is already in `path`), location and product editing, `PUT /api/inventory/{id}`, `/location` GPS updates (for tracking devices), and `/simulate-step`.
+### Optional integrations
 
-## How the forecast works
+- Set `TOMTOM_API_KEY` in the backend environment for TomTom routing. OSRM and the labelled approximate fallback do not require this key.
+- AI is disabled by default. Configure `AI_ENABLED`, `AI_API_KEY`, `AI_MODEL` and `AI_BASE_URL` as described in [AI integration](backend/AI_INTEGRATION.md).
+- Real shipment positions require GPS updates; simulated movement is opt-in and should use a disposable database.
 
-All rules are in `frontend/src/lib/inventoryMath.js`.
+Never commit database passwords, API keys or local environment files.
 
-- **Daily use**: in demo mode, a weighted average of the last 7 days (`predict.js`), recent days counting more. With the backend it is the `daily_use` stored for each product.
-- **Lead time**: from the database. If a restock from a supplier is delayed on the tracker, every lead time gets 2 extra days.
-- **Critical**: stock runs out before a normal order could arrive (restocks on the way are counted).
-- **High risk**: stock plus restocks on the way is at or below the reorder point, daily use × (lead time + 2 days).
-- **Order quantity**: enough for the lead time plus 21 days, rounded up to packs of 10. Critical orders are expedited, arriving in half the lead time.
-- Products with no recorded daily use show **No usage data** instead of a guess.
+## API overview
 
-## How it supports the SDGs
+All paths below use the `/api` prefix.
 
-- **SDG 12, Responsible consumption and production**: ordering what the forecast says avoids both empty shelves and over-ordering paper that goes to waste.
-- **SDG 9, Industry, innovation and infrastructure**: one shared, live view of shipments and stock for every warehouse and store.
-- **SDG 13, Climate action**: planned orders made in time need fewer expedited rush deliveries.
+| Method and path | Purpose |
+|---|---|
+| GET /health | Backend health |
+| GET /locations, /products, /inventory | Catalog and stock |
+| GET /shipments | Shipment tracking |
+| POST /shipments | Create shipment |
+| PUT /shipments/{id}/status | Update shipment status |
+| PUT /shipments/{id}/location | Record GPS position |
+| GET /analytics/dashboard, /analytics/inventory | Operational KPIs and forecasts |
+| GET /suppliers/scorecard/view | Filter and rank suppliers |
+| GET /suppliers/recommendations | Product and urgency-aware supplier selection |
+| GET /monitoring/status, /monitoring/alerts | Monitoring state and alerts |
+| GET /monitoring/recommendations | Pending restock proposals |
+| POST /monitoring/recommendations/{id}/approve | Create draft purchase order |
+| POST /routes/optimize | Compare delivery routes |
+| GET /ai/status, POST /ai/ask | Optional read-only AI assistance |
 
-## Current status and limits
-
-- The frontend has been tested against the API's JSON format. A full run against the Spring Boot server and Supabase is still to be done on a team laptop.
-- With the real backend, shipments move only when a GPS device sends updates to `/api/shipments/{id}/location`. In demo mode they move on their own.
-- The API has no login yet, so it is for local use only.
+See [OpenAPI contract](backend/openapi.yaml) for request and response schemas.
 
 ## Project structure
 
 ```text
 commit_happens/
-├── backend/            Spring Boot API (controller, service, repository, entity, dto)
-│   └── src/main/resources/db/changelog/   Liquibase migrations 001 to 007
+├── backend/
+│   ├── src/main/java/       Controllers, services, entities, repositories, DTOs
+│   ├── src/main/resources/  Configuration and Liquibase migrations
+│   ├── src/test/            Unit and integration tests
+│   └── openapi.yaml
 ├── frontend/
-│   └── src/
-│       ├── pages/      Home, Dashboard (Tracker), Inventory
-│       ├── components/ Header, Footer, map, tables, forms, chart
-│       ├── services/   http.js (API), mockBackend.js (demo), shipment, inventory, catalog
-│       ├── lib/        inventoryMath.js (forecast rules), format.js
-│       └── hooks/      usePolling.js
-│   └── tests/          npm.cmd test (delivery, stock and map rules)
-├── CHANGES.md          What changed in Checkpoint 2 and why
+│   ├── src/pages/           Application screens
+│   ├── src/components/      Maps, forms, tables and charts
+│   ├── src/services/        Live API and demo adapters
+│   ├── src/lib/             UI helpers and demo calculations
+│   └── tests/               Frontend regression tests
+├── CHANGES.md
 └── README.md
 ```
 
-## Development workflow
+## Team workflow and verification
 
-- Separate feature branches, meaningful commit messages, pull requests before merging.
-- Never commit credentials or `.env` files.
+We divided work across frontend, backend/database and integration workstreams, using checkpoint-specific feature branches and pull requests. The final integration used a merge commit to preserve contribution history ([PR #27](https://github.com/veiledrepo/commit_happens/pull/27)).
+
+Run backend tests from `backend`:
+
+```powershell
+.\mvnw.cmd clean test
+```
+
+Run frontend checks from `frontend`:
+
+```powershell
+npm.cmd test
+npm.cmd run build
+```
+
+Isolated PostgreSQL integration tests are documented in [Backend setup](backend/README.md). Checkpoint-level unit, API and database regression checks were performed during development; a final full production build and live TomTom/LLM provider verification remain pending.
+
+## Sustainability and limitations
+
+The project supports SDG 9 (digital infrastructure), SDG 12 (responsible inventory planning) and SDG 13 (potential reduction of unnecessary rush deliveries). Environmental savings have not been measured.
+
+This is a hackathon prototype, not a production deployment. REST APIs do not yet have authentication or authorization; keep the running backend private. Forecasts, supplier recommendations and route costs support human decisions rather than guarantee outcomes.
+
+## Further documentation
+
+- [Backend setup and testing](backend/README.md)
+- [API integration](backend/API_INTEGRATION.md)
+- [Business rules](backend/BUSINESS_RULES.md)
+- [Analytics](backend/ANALYTICS.md)
+- [Automated monitoring](backend/MONITORING.md)
+- [Checkpoint 4 frontend integration](frontend/CHECKPOINT4.md)
+- [Optional AI integration](backend/AI_INTEGRATION.md)
 
 ## Team
 
-**Commit Happens**, Branch Wars Hackathon, Department of Master of Computer Applications.
+**Commit Happens** — Department of Master of Computer Applications.
+
+Built collaboratively for Branch Wars: Code Edition.
