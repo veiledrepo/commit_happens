@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDownUp, ArrowLeft, Server, X } from "lucide-react";
+import { ArrowDownUp, ArrowLeft, X } from "lucide-react";
 import useSupplierScorecard from "../hooks/useSupplierScorecard.js";
 import { getCatalog } from "../services/catalogService.js";
-import { isMockMode } from "../services/inventoryService.js";
 import { ORDERS, SORT_OPTIONS, WEIGHTS, ratingInfo, sortOption } from "../config/reliabilityConfig.js";
 import ScoreDonut from "./ScoreDonut.jsx";
 import ReliabilityBarChart from "./ReliabilityBarChart.jsx";
@@ -74,11 +73,8 @@ export default function SupplierReliability() {
   const productName = products.find((p) => p.id === productId)?.name;
 
   const { data, error, loading, reload } = useSupplierScorecard({ productId, sortBy, order, needByDays, requiredQuantity });
-  // data = { sent: the request we made, result: the server's ranked answer }
-  const sent = data?.sent;
   const result = data?.result;
   const rows = result?.suppliers ?? [];
-  const confirmed = result && result.sortedBy === sent.params.sortBy && result.order === sent.params.order;
   const weights = result?.weights ?? WEIGHTS;
   const combinedWeights = result?.combinedWeights ?? { reliability: .5, speed: .5 };
 
@@ -114,24 +110,6 @@ export default function SupplierReliability() {
           </span>
         )}
       </div>
-
-      {sent && (
-        <div className={confirmed ? "sr-sent" : "sr-sent warn"} role="status">
-          <Server size={16} aria-hidden="true" />
-          <div>
-            <p>
-              <strong>Ranked by {sortOption(sent.params.sortBy).describe(sent.params.order)}</strong>
-              {sent.params.productId != null ? ` for ${products.find((p) => p.id === sent.params.productId)?.name ?? "this product"}` : " across all products"}.
-              {" "}{confirmed ? "The server confirmed this sorting." : "The server returned a different sorting than requested."}
-            </p>
-            <p className="muted">
-              Sent to the {isMockMode ? "demo" : "live"} server: <code>{sent.method} {sent.path}</code>{" "}
-              {Object.entries(sent.params).map(([k, v]) => <code key={k}>{k}={v}</code>)}
-              {" "}· server applied <code>sortedBy={result.sortedBy}</code> <code>order={result.order}</code>
-            </p>
-          </div>
-        </div>
-      )}
 
       {result?.warning && <div className="notice">{result.warning}</div>}
       {result?.needByDays != null && <p className="muted">Deadline: {result.needByDays} days{result.requiredQuantity != null ? ` · Required: ${result.requiredQuantity} units` : ""}. Estimates are not guarantees.</p>}
