@@ -28,3 +28,5 @@ databaseChangeLog:
       file: db/changelog/changes/013-create-stock-movements.yaml
   - include:
       file: db/changelog/changes/014-create-shipment-status-history.yaml
+  - include:
+      file: db/changelog/changes/015-create-supplier-products.yaml

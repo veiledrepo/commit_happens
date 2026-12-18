@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-supplier-products
+      author: shipment-team
+      changes:
+        - createTable:
+            tableName: supplier_products
+            columns:
+              - column:
+                  name: supplier_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_supplier_products_supplier
+                    references: suppliers(id)
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_supplier_products_product
+                    references: products(id)
+              - column:
+                  name: unit_cost
+                  type: DECIMAL(14,2)
+              - column:
+                  name: lead_time_days
+                  type: INTEGER
+              - column:
+                  name: max_order_quantity
+                  type: INTEGER
+                  remarks: Optional configured per-order capacity, not live stock
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: supplier_products
+            columnNames: supplier_id, product_id
+            constraintName: pk_supplier_products
+        - createIndex:
+            tableName: supplier_products
+            indexName: idx_supplier_products_product
+            columns:
+              - column:
+                  name: product_id
+              - column:
+                  name: active
+        - sql:
+            sql: ALTER TABLE supplier_products ADD CONSTRAINT ck_supplier_products_values CHECK (unit_cost >= 0 AND lead_time_days >= 0 AND max_order_quantity > 0)
+  - changeSet:
+      id: 015-backfill-supplier-products
+      author: shipment-team
+      changes:
+        - sql:
+            sql: INSERT INTO supplier_products (supplier_id, product_id, active) SELECT DISTINCT supplier_id, product_id, TRUE FROM purchase_orders WHERE received_quantity > 0 ON CONFLICT DO NOTHING
