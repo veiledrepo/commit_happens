@@ -189,6 +189,17 @@ class BackendApplicationTests {
         assertTrue(list.get(1).path("reliabilityScore").isNull());
         var recommendation=get("/suppliers/recommendations?productId="+product+"&mode=URGENT&requiredQuantity=50&deadlineDays=3");
         assertEquals(a,recommendation.path("recommendedSupplierId").asLong());
+        var view=get("/suppliers/scorecard/view?productId="+product+"&sortBy=RELIABILITY_AND_TIME&order=DESC&requiredQuantity=50&needByDays=3");
+        assertEquals("RELIABILITY_AND_TIME",view.path("sortedBy").asString());
+        assertEquals("DESC",view.path("order").asString());
+        assertEquals(a,view.path("recommendedSupplierId").asLong());
+        assertEquals(a,view.path("suppliers").get(0).path("supplierId").asLong());
+        assertTrue(view.path("suppliers").get(1).path("combinedScore").isNull());
+        assertEquals("URGENT",view.path("mode").asString());
+        var fastest=get("/suppliers/scorecard/view?productId="+product+"&sortBy=DELIVERY_TIME&order=DESC");
+        assertEquals(b,fastest.path("suppliers").get(0).path("supplierId").asLong());
+        assertTrue(get("/suppliers/scorecard/view?sortBy=RELIABILITY_AND_TIME&order=ASC").path("suppliers").isArray());
+        call("GET","/suppliers/scorecard/view?sortBy=unknown",null,400);
         var impossible=get("/suppliers/recommendations?productId="+product+"&requiredQuantity=500&deadlineDays=0");
         assertTrue(impossible.path("recommendedSupplierId").isNull());
         call("PUT","/suppliers/"+a+"/products/"+product,Map.of("active",false),200);

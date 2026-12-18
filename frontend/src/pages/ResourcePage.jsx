@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { Plus } from "lucide-react";
 import usePolling from "../hooks/usePolling.js";
 import { api } from "../services/registry.js";
@@ -7,9 +7,14 @@ import { useToast } from "../context/Toast.jsx";
 import DataTable from "../components/DataTable.jsx";
 import RecordForm from "../components/RecordForm.jsx";
 
+// Optional extra sections a module can show above its table (set `panel` in src/modules/index.js).
+// Loaded only when opened, so the chart library stays out of the other module screens.
+const PANELS = { "supplier-reliability": lazy(() => import("../components/SupplierReliability.jsx")) };
+
 // Generic screen for any module in src/modules/index.js. No per-module code needed.
 export default function ResourcePage({ moduleKey }) {
   const m = moduleByKey(moduleKey);
+  const Panel = m.panel ? PANELS[m.panel] : null;
   const toast = useToast();
   const refKeys = [...new Set([...m.columns, ...m.fields].filter((c) => c.ref).map((c) => c.ref))];
   const load = useCallback(async () => {
@@ -55,6 +60,7 @@ export default function ResourcePage({ moduleKey }) {
         <div><h1>{m.label}</h1><p>{m.group}</p></div>
         <button className="primary" onClick={() => setForm({ row: { ...m.defaults } })}><Plus size={16} aria-hidden="true" /> Add</button>
       </div>
+      {Panel && <Suspense fallback={<p className="empty">Loading...</p>}><Panel /></Suspense>}
       {error && <div className="error">{error} <button onClick={reload}>Retry</button></div>}
       <section className="panel">
         {loading ? <p className="empty">Loading...</p> : data && (
