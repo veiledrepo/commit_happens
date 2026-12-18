@@ -2006,6 +2006,62 @@ paths:
           $ref: '#/components/responses/502'
         '503':
           $ref: '#/components/responses/503'
+  /suppliers/scorecard:
+    get:
+      summary: Score suppliers by purchase-order history
+      parameters:
+        - {name: productId, in: query, schema: {type: integer, format: int64}}
+        - {name: sortBy, in: query, schema: {type: string, enum: [reliability, deliveryTime], default: reliability}}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc], default: desc}}
+      responses:
+        '200':
+          description: Ranked rows; unavailable metrics are null and sorted last
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SupplierScorecard'}}
+        '400': {$ref: '#/components/responses/400'}
+        '404': {$ref: '#/components/responses/404'}
+  /suppliers/{id}/scorecard:
+    get:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+        - {name: productId, in: query, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Supplier scorecard
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierScorecard'}
+        '404': {$ref: '#/components/responses/404'}
+  /suppliers/{id}/products:
+    get:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Supplier product offerings
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SupplierOffering'}}
+        '404': {$ref: '#/components/responses/404'}
+  /suppliers/{id}/products/{productId}:
+    put:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+        - {name: productId, in: path, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierOfferingRequest'}
+      responses:
+        '200':
+          description: Replaced offering; optional nulls indicate unknown terms
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierOffering'}
+        '400': {$ref: '#/components/responses/400'}
+        '404': {$ref: '#/components/responses/404'}
 components:
   schemas:
     CreateShipmentRequest:
@@ -3755,6 +3811,41 @@ components:
           format: int32
         contextTruncated:
           type: boolean
+    SupplierOfferingRequest:
+      type: object
+      properties:
+        unitCost: {type: number, minimum: 0, nullable: true}
+        leadTimeDays: {type: integer, minimum: 0, nullable: true}
+        maxOrderQuantity: {type: integer, minimum: 1, nullable: true}
+        active: {type: boolean, default: true}
+    SupplierOffering:
+      allOf:
+        - $ref: '#/components/schemas/SupplierOfferingRequest'
+        - type: object
+          properties:
+            supplierId: {type: integer, format: int64}
+            productId: {type: integer, format: int64}
+    SupplierScorecard:
+      type: object
+      properties:
+        supplierId: {type: integer, format: int64}
+        supplierName: {type: string}
+        sourceLocationId: {type: integer, format: int64, nullable: true}
+        productId: {type: integer, format: int64, nullable: true}
+        reliabilityScore: {type: number, nullable: true}
+        averageDeliveryDays: {type: number, nullable: true}
+        onTimeDeliveryRate: {type: number, nullable: true}
+        fulfilmentRate: {type: number, nullable: true}
+        completionRate: {type: number, nullable: true}
+        totalOrders: {type: integer, format: int64}
+        completedOrders: {type: integer, format: int64}
+        measuredOrders: {type: integer, format: int64}
+        configuredLeadTimeDays: {type: integer}
+        maxOrderQuantity: {type: integer, nullable: true}
+        unitCost: {type: number, nullable: true}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+        confidence: {type: string, enum: [NO_DATA, LOW_SAMPLE, MEASURED]}
+        rank: {type: integer, nullable: true}
   responses:
     '400':
       description: Invalid input
