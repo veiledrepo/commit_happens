@@ -1,0 +1,102 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-shipments
+      author: shipment-team
+      changes:
+        - createTable:
+            tableName: shipments
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_shipments
+                    nullable: false
+              - column:
+                  name: tracking_number
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_shipments_tracking_number
+              - column:
+                  name: shipment_type
+                  type: VARCHAR(30)
+                  remarks: e.g. INBOUND, OUTBOUND, TRANSFER
+              - column:
+                  name: source_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_shipments_source
+                    references: locations(id)
+              - column:
+                  name: destination_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_shipments_destination
+                    references: locations(id)
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_shipments_product
+                    references: products(id)
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: IN_TRANSIT
+                  remarks: IN_TRANSIT, DELAYED, DELIVERED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_latitude
+                  type: DOUBLE
+              - column:
+                  name: current_longitude
+                  type: DOUBLE
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_delivery_at
+                  type: TIMESTAMP
+              - column:
+                  name: delivered_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_source
+            columns:
+              - column:
+                  name: source_id
+        - createIndex:
+            tableName: shipments
+            indexName: idx_shipments_destination
+            columns:
+              - column:
+                  name: destination_id

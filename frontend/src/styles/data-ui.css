@@ -1,0 +1,22 @@
+/* ---- Generic tables, forms, toasts ---- */
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.toolbar input { min-width: 220px; }
+.table-wrap { overflow-x: auto; }
+.dt { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.dt th { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none; }
+.dt td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.dt td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.dt tr:hover td { background: #f7f9fb; }
+.row-warn td:first-child { box-shadow: inset 3px 0 #b45309; } .row-bad td:first-child { box-shadow: inset 3px 0 #b91c1c; }
+.row-actions { white-space: nowrap; text-align: right; display: flex; gap: 6px; justify-content: flex-end; }
+button.sm { padding: 4px 8px; font-size: .8rem; } button.danger { color: #b91c1c; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: .78rem; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); border: 1px solid color-mix(in srgb, var(--c) 35%, white); }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: .85rem; }
+.modal-back { position: fixed; inset: 0; background: rgba(15,30,45,.45); display: grid; place-items: center; z-index: 2000; padding: 16px; }
+.modal { background: #fff; border-radius: var(--radius); padding: 20px; width: min(460px, 100%); max-height: 90vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.modal label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
+.modal .actions { justify-content: flex-end; margin-top: 6px; }
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 3000; }
+.toast { padding: 10px 14px; border-radius: 6px; color: #fff; font-size: .9rem; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.toast.success { background: #2f855a; } .toast.error { background: #b91c1c; }
+

@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-seed-locations
+      author: shipment-team
+      changes:
+        - insert:
+            tableName: locations
+            columns:
+              - column: { name: name, value: "Bengaluru Warehouse" }
+              - column: { name: type, value: "WAREHOUSE" }
+              - column: { name: address, value: "Peenya Industrial Area, Bengaluru" }
+              - column: { name: latitude, valueNumeric: 12.9716 }
+              - column: { name: longitude, valueNumeric: 77.5946 }
+        - insert:
+            tableName: locations
+            columns:
+              - column: { name: name, value: "Mysuru Store" }
+              - column: { name: type, value: "STORE" }
+              - column: { name: address, value: "Mysuru, Karnataka" }
+              - column: { name: latitude, valueNumeric: 12.2958 }
+              - column: { name: longitude, valueNumeric: 76.6394 }
+        - insert:
+            tableName: locations
+            columns:
+              - column: { name: name, value: "Hubballi Distribution Center" }
+              - column: { name: type, value: "DISTRIBUTION_CENTER" }
+              - column: { name: address, value: "Hubballi, Karnataka" }
+              - column: { name: latitude, valueNumeric: 15.3647 }
+              - column: { name: longitude, valueNumeric: 75.1240 }
+        - insert:
+            tableName: locations
+            columns:
+              - column: { name: name, value: "Chennai Warehouse" }
+              - column: { name: type, value: "WAREHOUSE" }
+              - column: { name: address, value: "Chennai, Tamil Nadu" }
+              - column: { name: latitude, valueNumeric: 13.0827 }
+              - column: { name: longitude, valueNumeric: 80.2707 }
+  - changeSet:
+      id: 005-seed-products
+      author: shipment-team
+      changes:
+        - insert:
+            tableName: products
+            columns:
+              - column: { name: name, value: "A4 Paper Ream" }
+              - column: { name: sku, value: "PAP-A4-001" }
+              - column: { name: unit, value: "ream" }
+        - insert:
+            tableName: products
+            columns:
+              - column: { name: name, value: "Printer Toner" }
+              - column: { name: sku, value: "TON-BLK-002" }
+              - column: { name: unit, value: "box" }

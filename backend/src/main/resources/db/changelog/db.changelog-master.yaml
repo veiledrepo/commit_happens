@@ -1,0 +1,34 @@
+databaseChangeLog:
+  # Order matters: parent tables first, then tables that reference them.
+  - include:
+      file: db/changelog/changes/001-create-locations.yaml
+  - include:
+      file: db/changelog/changes/002-create-products.yaml
+  - include:
+      file: db/changelog/changes/003-create-shipments.yaml
+  - include:
+      file: db/changelog/changes/004-create-shipment-tracking.yaml
+  - include:
+      file: db/changelog/changes/005-seed-sample-data.yaml
+  - include:
+      file: db/changelog/changes/006-create-inventory.yaml
+  - include:
+      file: db/changelog/changes/007-seed-supplier-and-stock.yaml
+  - include:
+      file: db/changelog/changes/008-extend-catalog-and-inventory.yaml
+  - include:
+      file: db/changelog/changes/009-create-customers-and-suppliers.yaml
+  - include:
+      file: db/changelog/changes/010-create-fleet.yaml
+  - include:
+      file: db/changelog/changes/011-create-orders.yaml
+  - include:
+      file: db/changelog/changes/012-extend-shipment-and-tracking.yaml
+  - include:
+      file: db/changelog/changes/013-create-stock-movements.yaml
+  - include:
+      file: db/changelog/changes/014-create-shipment-status-history.yaml
+  - include:
+      file: db/changelog/changes/015-create-supplier-products.yaml
+  - include:
+      file: db/changelog/changes/016-create-monitoring.yaml

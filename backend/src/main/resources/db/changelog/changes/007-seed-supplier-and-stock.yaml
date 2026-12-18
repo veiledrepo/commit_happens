@@ -1,0 +1,45 @@
+databaseChangeLog:
+  # Sample data so restock and outbound shipments work on a fresh database.
+  # Each changeSet runs only if the data is missing, so it is safe on a
+  # database where someone already added a supplier or stock by hand.
+  - changeSet:
+      id: 007-seed-supplier
+      author: shipment-team
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM locations WHERE UPPER(type) = 'SUPPLIER'
+      changes:
+        - insert:
+            tableName: locations
+            columns:
+              # Name matches the backend default APP_SUPPLIER_NAME
+              - column: { name: name, value: "Demo Paper Supplier" }
+              - column: { name: type, value: "SUPPLIER" }
+              - column: { name: address, value: "Pune, Maharashtra" }
+              - column: { name: latitude, valueNumeric: 18.5204 }
+              - column: { name: longitude, valueNumeric: 73.8567 }
+  - changeSet:
+      id: 007-seed-stock
+      author: shipment-team
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM inventory
+      changes:
+        - insert:
+            tableName: inventory
+            columns:
+              - column: { name: product_id, valueComputed: "(SELECT id FROM products WHERE sku = 'PAP-A4-001')" }
+              - column: { name: on_hand, valueNumeric: 400 }
+              - column: { name: daily_use, valueNumeric: 60 }
+              - column: { name: lead_time_days, valueNumeric: 4 }
+        - insert:
+            tableName: inventory
+            columns:
+              - column: { name: product_id, valueComputed: "(SELECT id FROM products WHERE sku = 'TON-BLK-002')" }
+              - column: { name: on_hand, valueNumeric: 30 }
+              - column: { name: daily_use, valueNumeric: 6 }
+              - column: { name: lead_time_days, valueNumeric: 6 }

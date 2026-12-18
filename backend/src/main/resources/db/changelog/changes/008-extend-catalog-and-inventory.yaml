@@ -1,0 +1,128 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-extend-catalog-and-inventory
+      author: shipment-team
+      comment: Add catalogue metadata and stock reservations without changing existing stock balances.
+      changes:
+        - addColumn:
+            tableName: locations
+            columns:
+              - column:
+                  name: city
+                  type: VARCHAR(100)
+              - column:
+                  name: state
+                  type: VARCHAR(100)
+              - column:
+                  name: postal_code
+                  type: VARCHAR(20)
+              - column:
+                  name: country_code
+                  type: VARCHAR(2)
+              - column:
+                  name: is_active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: products
+            columns:
+              - column:
+                  name: category
+                  type: VARCHAR(100)
+              - column:
+                  name: description
+                  type: TEXT
+              - column:
+                  name: unit_price
+                  type: NUMERIC(14,2)
+              - column:
+                  name: unit_weight_kg
+                  type: NUMERIC(12,3)
+              - column:
+                  name: is_active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: inventory
+            columns:
+              - column:
+                  name: reserved_quantity
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reorder_level
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: safety_stock
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: storage_location
+                  type: VARCHAR(100)
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 008-extend-catalog-and-inventory-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE products ADD CONSTRAINT ck_products_price CHECK (unit_price >= 0);
+              ALTER TABLE products ADD CONSTRAINT ck_products_weight CHECK (unit_weight_kg >= 0);
+              ALTER TABLE inventory ADD CONSTRAINT ck_inventory_stock CHECK (on_hand >= 0 AND reserved_quantity >= 0 AND reserved_quantity <= on_hand);
+              ALTER TABLE inventory ADD CONSTRAINT ck_inventory_reorder CHECK (reorder_level >= 0 AND safety_stock >= 0);
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE inventory DROP CONSTRAINT ck_inventory_reorder;
+              ALTER TABLE inventory DROP CONSTRAINT ck_inventory_stock;
+              ALTER TABLE products DROP CONSTRAINT ck_products_weight;
+              ALTER TABLE products DROP CONSTRAINT ck_products_price;

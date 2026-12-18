@@ -1,124 +1,57 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  getShipments,
-  createShipment,
-  updateShipmentStatus,
-  setHeadquarters,
-  isMockMode,
-} from "../services/shipmentService.js";
+import { USE_MOCK } from "../services/http.js";
+import { DEMO_HOURS_PER_TICK } from "../services/mockBackend.js";
+import useShipmentTracker, { POLL_MS } from "../hooks/useShipmentTracker.js";
 import StatsBar from "../components/StatsBar.jsx";
 import ShipmentTable from "../components/ShipmentTable.jsx";
 import ShipmentMap from "../components/ShipmentMap.jsx";
 import ShipmentDetail from "../components/ShipmentDetail.jsx";
 import NewShipmentForm from "../components/NewShipmentForm.jsx";
-import useHeadquarters from "../hooks/useHeadquarters.js";
 
-const POLL_MS = 3000;
+const select = (id) => { window.location.hash = `#/tracker/${id}`; };
 
-export default function Dashboard() {
-  const [shipments, setShipments] = useState([]);
-  const [selectedId, setSelectedId] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const hq = useHeadquarters();
-
-  const load = useCallback(async () => {
-    try {
-      setShipments(await getShipments());
-      setError(null);
-    } catch (e) {
-      setError("Can't reach the server. Check that the backend is running and VITE_API_URL is correct.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Live updates without refreshing: poll every few seconds.
-  useEffect(() => {
-    if (!hq) return;
-    setHeadquarters(hq);
-    load();
-    const timer = setInterval(load, POLL_MS);
-    return () => clearInterval(timer);
-  }, [hq, load]);
+export default function Dashboard({ focusId }) {
+  const t = useShipmentTracker();
+  const selected = t.shipments.find((s) => s.id === focusId);
 
   const handleCreate = async (data) => {
-    try {
-      const created = await createShipment(data);
-      await load();
-      if (created?.id != null) setSelectedId(created.id);
-    } catch {
-      setError("Couldn't create the shipment. Try again.");
-    }
+    const created = await t.create(data);
+    if (created) select(created.id);
   };
-
-  const handleStatus = async (id, status) => {
-    try {
-      await updateShipmentStatus(id, status);
-      await load();
-    } catch {
-      setError("Couldn't update the status. Try again.");
-    }
+  const handleCancel = async (s) => {
+    if (!window.confirm(`Cancel shipment ${s.trackingNumber}? This cannot be undone.`)) return;
+    if (await t.cancel(s)) window.location.hash = "#/tracker";
   };
-
-  const selected = shipments.find((s) => s.id === selectedId);
-
-  if (!hq) {
-    return (
-      <div>
-        <p className="empty">Finding your location. Allow location access when your browser asks.</p>
-      </div>
-    );
-  }
 
   return (
     <div>
-      <header>
+      <div className="page-head">
         <div>
-          <h1>Dunder Mifflin Shipment Tracker</h1>
-          <p>Shipments leaving your HQ, tracked live</p>
+          <h1>Shipment Tracker</h1>
+          <p>Every shipment in and out of our warehouses</p>
         </div>
         <span className="live">
-          <i /> {isMockMode ? "Demo data" : "Live"}, refreshing every {POLL_MS / 1000}s
+          <i /> Refreshing every {POLL_MS / 1000}s{USE_MOCK && ` · demo time runs ${DEMO_HOURS_PER_TICK / (POLL_MS / 1000)} hour per second`}
         </span>
-      </header>
+      </div>
 
-      {hq.source === "default" && (
-        <div className="notice">
-          Location access was blocked, so HQ is set to a default point in Bengaluru. Allow location for this site and reload to use where you are now.
-        </div>
-      )}
-      {error && <div className="error">{error}</div>}
+      {t.errors[0] && <div className="error">{t.errors[0]}</div>}
+      {t.message && <div className={t.message.kind === "error" ? "error" : "success"} role="status">{t.message.text}</div>}
 
-      <StatsBar shipments={shipments} />
+      <StatsBar shipments={t.shipments} />
 
-      <main>
+      <div className="tracker-grid">
         <section className="panel side">
           <h2>Shipments</h2>
-          {loading ? (
-            <p className="empty">Loading shipments...</p>
-          ) : (
-            <ShipmentTable
-              shipments={shipments}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-            />
-          )}
+          {t.loading ? <p className="empty">Loading shipments...</p> : <ShipmentTable shipments={t.shipments} selectedId={focusId} onSelect={select} />}
           <h2>Details</h2>
-          <ShipmentDetail shipment={selected} onStatusChange={handleStatus} />
+          <ShipmentDetail shipment={selected} now={t.now} busy={t.busy} onStatusChange={t.setStatus} onCancel={handleCancel} />
           <h2>New shipment</h2>
-          <NewShipmentForm onCreate={handleCreate} />
+          <NewShipmentForm catalog={t.catalog} busy={t.busy} onCreate={handleCreate} />
         </section>
-
         <section className="panel mapbox">
-          <ShipmentMap
-            hq={hq}
-            shipments={shipments}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          <ShipmentMap catalog={t.catalog} shipments={t.shipments} selectedId={focusId} onSelect={select} />
         </section>
-      </main>
+      </div>
     </div>
   );
 }

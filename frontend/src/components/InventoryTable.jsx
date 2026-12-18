@@ -39,12 +39,12 @@ export default function InventoryTable({ items, selectedId, onSelect }) {
               <td>{i.stockoutDate ?? <span className="muted">None in 30 days</span>}</td>
               <td>
                 {i.inbound.length === 0 ? (
-                  <span className="muted">None</span>
+                  <span className="muted">{i.uncertainIncoming > 0 ? "ETA uncertain" : "None"}</span>
                 ) : (
-                  i.inbound.map((b, n) => (
-                    <span key={n} className="inb">
+                  i.inbound.map((b, n) => b.shipmentId == null ? <span key={n} className="inb">+{fmt(b.quantity)} in {b.etaDays}d</span> : (
+                    <a key={n} className="inb" href={`#/tracker/${b.shipmentId}`} onClick={(e) => e.stopPropagation()}>
                       +{fmt(b.quantity)} in {b.etaDays}d
-                    </span>
+                    </a>
                   ))
                 )}
               </td>

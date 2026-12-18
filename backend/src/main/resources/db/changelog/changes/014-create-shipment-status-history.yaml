@@ -1,0 +1,82 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-create-shipment-status-history
+      author: shipment-team
+      comment: Status events are separate from GPS points. Retain the tracking number when a legacy shipment is
+        deleted.
+      changes:
+        - createTable:
+            tableName: shipment_status_history
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_shipment_status_history
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: BIGINT
+              - column:
+                  name: tracking_number
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: previous_status
+                  type: VARCHAR(30)
+              - column:
+                  name: new_status
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: TEXT
+              - column:
+                  name: recorded_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: shipment_status_history
+            baseColumnNames: shipment_id
+            referencedTableName: shipments
+            referencedColumnNames: id
+            constraintName: fk_shipment_status_history_shipment_id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: shipment_status_history
+            indexName: idx_shipment_status_history_shipment_time
+            columns:
+              - column:
+                  name: shipment_id
+              - column:
+                  name: recorded_at
+        - createIndex:
+            tableName: shipment_status_history
+            indexName: idx_shipment_status_history_tracking_time
+            columns:
+              - column:
+                  name: tracking_number
+              - column:
+                  name: recorded_at
+  - changeSet:
+      id: 014-create-shipment-status-history-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE shipment_status_history ADD CONSTRAINT ck_shipment_status_history_transition CHECK (previous_status IS NULL OR previous_status <> new_status);
+              ALTER TABLE shipment_status_history ADD CONSTRAINT ck_shipment_status_history_number CHECK (btrim(tracking_number) <> '');
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE shipment_status_history DROP CONSTRAINT ck_shipment_status_history_number;
+              ALTER TABLE shipment_status_history DROP CONSTRAINT ck_shipment_status_history_transition;

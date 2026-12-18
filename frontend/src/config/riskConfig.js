@@ -6,4 +6,7 @@ export const RISK = {
   OK: { label: "OK", color: "#2f855a", order: 2 },
 };
 
-export const riskOf = (key) => RISK[key] ?? { label: key ?? "Unknown", color: "#64748b", order: 9 };
+// Products with no recorded daily use cannot be forecast. Not counted in the summary cards.
+const NO_DATA = { label: "No usage data", color: "#64748b", order: 3 };
+
+export const riskOf = (key) => RISK[key] ?? (key === "NO_DATA" ? NO_DATA : { label: key ?? "Unknown", color: "#64748b", order: 9 });

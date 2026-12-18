@@ -1,0 +1,160 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-fleet
+      author: shipment-team
+      comment: Driver and vehicle master records for dispatch allocation and maintenance planning.
+      changes:
+        - createTable:
+            tableName: drivers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_drivers
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: phone
+                  type: VARCHAR(40)
+              - column:
+                  name: licence
+                  type: VARCHAR(80)
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uq_drivers_licence
+              - column:
+                  name: licence_expiry
+                  type: DATE
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: AVAILABLE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: drivers
+            indexName: idx_drivers_status
+            columns:
+              - column:
+                  name: status
+        - createTable:
+            tableName: vehicles
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_vehicles
+                    nullable: false
+              - column:
+                  name: registration_number
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_vehicles_registration
+              - column:
+                  name: type
+                  type: VARCHAR(30)
+              - column:
+                  name: capacity_kg
+                  type: NUMERIC(12,3)
+              - column:
+                  name: maintenance_due
+                  type: DATE
+              - column:
+                  name: last_maintenance_date
+                  type: DATE
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: AVAILABLE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: vehicles
+            indexName: idx_vehicles_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: vehicles
+            indexName: idx_vehicles_maintenance_due
+            columns:
+              - column:
+                  name: maintenance_due
+  - changeSet:
+      id: 010-create-fleet-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE drivers ADD CONSTRAINT ck_drivers_status CHECK (status IN ('AVAILABLE', 'ON_DELIVERY', 'OFF_DUTY'));
+              ALTER TABLE vehicles ADD CONSTRAINT ck_vehicles_status CHECK (status IN ('AVAILABLE', 'ON_DELIVERY', 'UNDER_MAINTENANCE'));
+              ALTER TABLE vehicles ADD CONSTRAINT ck_vehicles_type CHECK (type IN ('VAN', 'MINI_TRUCK', 'TRUCK'));
+              ALTER TABLE vehicles ADD CONSTRAINT ck_vehicles_capacity CHECK (capacity_kg > 0);
+              ALTER TABLE vehicles ADD CONSTRAINT ck_vehicles_registration CHECK (btrim(registration_number) <> '');
+              ALTER TABLE drivers ADD CONSTRAINT ck_drivers_name CHECK (btrim(name) <> '');
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE drivers DROP CONSTRAINT ck_drivers_name;
+              ALTER TABLE vehicles DROP CONSTRAINT ck_vehicles_registration;
+              ALTER TABLE vehicles DROP CONSTRAINT ck_vehicles_capacity;
+              ALTER TABLE vehicles DROP CONSTRAINT ck_vehicles_type;
+              ALTER TABLE vehicles DROP CONSTRAINT ck_vehicles_status;
+              ALTER TABLE drivers DROP CONSTRAINT ck_drivers_status;

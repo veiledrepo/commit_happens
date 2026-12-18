@@ -1,0 +1,321 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-create-orders
+      author: shipment-team
+      comment: Sales and purchase order lifecycle with single-product rows matching the current frontend contract.
+      changes:
+        - createTable:
+            tableName: customer_orders
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_customer_orders
+                    nullable: false
+              - column:
+                  name: order_number
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_customer_orders_number
+              - column:
+                  name: customer_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_date
+                  type: DATE
+                  defaultValueComputed: CURRENT_DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: RECEIVED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: priority
+                  type: VARCHAR(20)
+                  defaultValue: NORMAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit_price
+                  type: NUMERIC(14,2)
+              - column:
+                  name: currency_code
+                  type: VARCHAR(3)
+                  defaultValue: INR
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_delivery_at
+                  type: TIMESTAMP
+              - column:
+                  name: confirmed_at
+                  type: TIMESTAMP
+              - column:
+                  name: dispatched_at
+                  type: TIMESTAMP
+              - column:
+                  name: delivered_at
+                  type: TIMESTAMP
+              - column:
+                  name: cancelled_at
+                  type: TIMESTAMP
+              - column:
+                  name: cancellation_reason
+                  type: TEXT
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: customer_orders
+            baseColumnNames: customer_id
+            referencedTableName: customers
+            referencedColumnNames: id
+            constraintName: fk_customer_orders_customer_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: customer_orders
+            baseColumnNames: product_id
+            referencedTableName: products
+            referencedColumnNames: id
+            constraintName: fk_customer_orders_product_id
+            onDelete: RESTRICT
+        - createIndex:
+            tableName: customer_orders
+            indexName: idx_customer_orders_customer_id
+            columns:
+              - column:
+                  name: customer_id
+        - createIndex:
+            tableName: customer_orders
+            indexName: idx_customer_orders_product_id_status
+            columns:
+              - column:
+                  name: product_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: customer_orders
+            indexName: idx_customer_orders_status_order_date
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: order_date
+        - createTable:
+            tableName: purchase_orders
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_purchase_orders
+                    nullable: false
+              - column:
+                  name: order_number
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_purchase_orders_number
+              - column:
+                  name: supplier_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: received_quantity
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_date
+                  type: DATE
+                  defaultValueComputed: CURRENT_DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_date
+                  type: DATE
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: DRAFT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: priority
+                  type: VARCHAR(20)
+                  defaultValue: NORMAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit_cost
+                  type: NUMERIC(14,2)
+              - column:
+                  name: currency_code
+                  type: VARCHAR(3)
+                  defaultValue: INR
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sent_at
+                  type: TIMESTAMP
+              - column:
+                  name: shipped_at
+                  type: TIMESTAMP
+              - column:
+                  name: last_received_at
+                  type: TIMESTAMP
+              - column:
+                  name: received_at
+                  type: TIMESTAMP
+              - column:
+                  name: cancelled_at
+                  type: TIMESTAMP
+              - column:
+                  name: cancellation_reason
+                  type: TEXT
+              - column:
+                  name: notes
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: purchase_orders
+            baseColumnNames: supplier_id
+            referencedTableName: suppliers
+            referencedColumnNames: id
+            constraintName: fk_purchase_orders_supplier_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: purchase_orders
+            baseColumnNames: product_id
+            referencedTableName: products
+            referencedColumnNames: id
+            constraintName: fk_purchase_orders_product_id
+            onDelete: RESTRICT
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_supplier_id
+            columns:
+              - column:
+                  name: supplier_id
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_product_id_status
+            columns:
+              - column:
+                  name: product_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_status_expected_date
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: expected_date
+  - changeSet:
+      id: 011-create-orders-checks
+      author: shipment-team
+      comment: PostgreSQL integrity constraints.
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE customer_orders ADD CONSTRAINT ck_customer_orders_status CHECK (status IN ('RECEIVED', 'VERIFIED', 'CONFIRMED', 'PROCESSING', 'PACKED', 'DISPATCHED', 'DELIVERED', 'CANCELLED', 'REJECTED', 'ON_HOLD'));
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_status CHECK (status IN ('DRAFT', 'SENT', 'SHIPPED', 'RECEIVED', 'PARTIALLY_RECEIVED', 'CANCELLED'));
+              ALTER TABLE customer_orders ADD CONSTRAINT ck_customer_orders_priority CHECK (priority IN ('LOW', 'NORMAL', 'HIGH', 'URGENT'));
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_priority CHECK (priority IN ('LOW', 'NORMAL', 'HIGH', 'URGENT'));
+              ALTER TABLE customer_orders ADD CONSTRAINT ck_customer_orders_quantity CHECK (quantity > 0);
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_quantity CHECK (quantity > 0);
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_received CHECK (received_quantity >= 0 AND received_quantity <= quantity);
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_receipt_status CHECK ((status = 'RECEIVED' AND received_quantity = quantity) OR (status = 'PARTIALLY_RECEIVED' AND received_quantity > 0 AND received_quantity < quantity) OR (status = 'CANCELLED' AND received_quantity < quantity) OR (status IN ('DRAFT', 'SENT', 'SHIPPED') AND received_quantity = 0));
+              ALTER TABLE customer_orders ADD CONSTRAINT ck_customer_orders_price CHECK (unit_price >= 0);
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_cost CHECK (unit_cost >= 0);
+              ALTER TABLE customer_orders ADD CONSTRAINT ck_customer_orders_number CHECK (btrim(order_number) <> '');
+              ALTER TABLE purchase_orders ADD CONSTRAINT ck_purchase_orders_number CHECK (btrim(order_number) <> '');
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |-
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_number;
+              ALTER TABLE customer_orders DROP CONSTRAINT ck_customer_orders_number;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_cost;
+              ALTER TABLE customer_orders DROP CONSTRAINT ck_customer_orders_price;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_receipt_status;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_received;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_quantity;
+              ALTER TABLE customer_orders DROP CONSTRAINT ck_customer_orders_quantity;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_priority;
+              ALTER TABLE customer_orders DROP CONSTRAINT ck_customer_orders_priority;
+              ALTER TABLE purchase_orders DROP CONSTRAINT ck_purchase_orders_status;
+              ALTER TABLE customer_orders DROP CONSTRAINT ck_customer_orders_status;

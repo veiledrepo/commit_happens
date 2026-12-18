@@ -1,0 +1,106 @@
+@base = http://localhost:8080/api
+@sourceId = 1
+@destinationId = 2
+@productId = 1
+@shipmentId = 1
+@supplierId = 4
+
+### Confirm app and DB connectivity
+GET {{base}}/health
+
+### List actual source and destination IDs before testing
+GET {{base}}/locations
+
+### List actual product IDs
+GET {{base}}/products
+
+### List products and inventory including in-transit inbound quantities
+GET {{base}}/inventory
+
+### Set stock for a DEMO product ONLY (changes the database)
+PUT {{base}}/inventory/{{productId}}
+Content-Type: application/json
+
+{
+  "onHand": 500,
+  "dailyUse": 35,
+  "leadTimeDays": 5
+}
+
+### Create an actual outbound shipment with verified IDs
+POST {{base}}/shipments
+Content-Type: application/json
+
+{
+  "sourceId": {{sourceId}},
+  "destinationId": {{destinationId}},
+  "productId": {{productId}},
+  "quantity": 10,
+  "shipmentType": "OUTBOUND"
+}
+
+### Fetch shipments; set shipmentId above from creation response
+GET {{base}}/shipments
+
+### Update GPS (sample position for demonstration only)
+PUT {{base}}/shipments/{{shipmentId}}/location
+Content-Type: application/json
+
+{
+  "latitude": 12.80,
+  "longitude": 77.45
+}
+
+### Read tracking history
+GET {{base}}/shipments/{{shipmentId}}/tracking
+
+### Mark delayed
+PUT {{base}}/shipments/{{shipmentId}}/status
+Content-Type: application/json
+
+{"status":"DELAYED"}
+
+### Inspect delayed shipment alerts
+GET {{base}}/alerts
+
+### Mark delivered
+PUT {{base}}/shipments/{{shipmentId}}/status
+Content-Type: application/json
+
+{"status":"DELIVERED"}
+
+### Create a named supplier if not already present; use its actual ID above
+POST {{base}}/locations
+Content-Type: application/json
+
+{
+  "name": "Demo Paper Supplier",
+  "type": "SUPPLIER",
+  "address": "Demo supplier",
+  "latitude": 13.0827,
+  "longitude": 80.2707
+}
+
+### Restock inbound (source must be supplier, destination warehouse)
+POST {{base}}/restock-shipments
+Content-Type: application/json
+
+{
+  "productId": {{productId}},
+  "quantity": 100,
+  "expedite": true,
+  "sourceId": {{supplierId}},
+  "destinationId": {{sourceId}}
+}
+
+### Read inbound quantity and ETA
+GET {{base}}/inventory/{{productId}}
+
+### Optional demo-only create compatible with unmodified frontend
+POST {{base}}/shipments
+Content-Type: application/json
+
+{"origin":"HQ","destination":"Mysuru"}
+
+### Demo-only movement step (set shipmentId to DEMO-* shipment)
+POST {{base}}/shipments/{{shipmentId}}/simulate-step
